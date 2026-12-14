@@ -668,6 +668,22 @@ html.kb-open .fab-scan{visibility:hidden}
 .lvd-pgrid .lvd-btn{padding:11px 6px;font-size:13px}
 .lvd-note{font-size:11.5px;color:var(--t3);line-height:1.5;margin-top:16px}
 </style>
+<style id="lvc-css">
+/* ===== the crow: Levora's companion ===== */
+#lv-crow{position:absolute;left:14px;right:14px;bottom:calc(196px + var(--safe-bottom));z-index:150;display:flex;align-items:flex-end;gap:10px;pointer-events:none;opacity:0;translate:0 10px;transition:opacity .35s ease,translate .5s cubic-bezier(.2,.7,.2,1)}
+#lv-crow.on{opacity:1;translate:0 0;pointer-events:auto}
+#lv-crow.top{bottom:auto;top:calc(64px + var(--safe-top));align-items:flex-start;translate:0 -10px}
+#lv-crow.top.on{translate:0 0}
+#lv-crow.low{bottom:calc(24px + var(--safe-bottom))}
+.lvc-bird{width:60px;height:60px;border-radius:50%;background:#efe8da;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.14),0 4px 14px rgba(0,0,0,.16);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lvc-bird svg{width:54px;height:49px;display:block}
+.lvc-bubble{position:relative;max-width:min(300px,calc(100% - 70px));background:var(--card);color:var(--t1);border:.5px solid var(--brd);border-radius:16px 16px 16px 5px;padding:11px 14px;font-family:var(--ui);font-size:13.5px;line-height:1.45;box-shadow:0 4px 18px rgba(0,0,0,.16);cursor:pointer}
+#lv-crow.top .lvc-bubble{border-radius:5px 16px 16px 16px}
+.lvc-eye{transform-box:fill-box;transform-origin:center}
+#lv-crow.on .lvc-eye{animation:lvcBlink 4.2s ease 1.1s 1}
+@keyframes lvcBlink{0%,92%,100%{scale:1 1}95%{scale:1 .12}}
+@media (prefers-reduced-motion:reduce){#lv-crow{transition:opacity .2s ease;translate:none!important}#lv-crow.on .lvc-eye{animation:none}}
+</style>
 </head>
 <body>
 <div id="app" data-reader-theme="paper">
@@ -681,6 +697,7 @@ html.kb-open .fab-scan{visibility:hidden}
     <div id="lvd-sheet-body"></div>
   </div>
 </div>
+<div id="lv-crow" role="status" aria-live="polite"><div class="lvc-bird"></div><div class="lvc-bubble"><span class="lvc-text"></span></div></div>
 <div id="toast"></div>
   <!-- ماسح الصفحات: التقاط/اختيار صور، كشف حواف الصفحة، تصحيح المنظور، إزالة الظلال، ثم تعرّف على النص -->
   <div id="scn-modal" role="dialog" aria-label="Scan pages">
@@ -1227,6 +1244,7 @@ html.kb-open .fab-scan{visibility:hidden}
     <div class="set-sec">
       <div class="set-slbl">General</div>
       <div class="set-row" style="border-radius:var(--r1) var(--r1) 0 0;"><div class="lv-row-txt"><span class="set-lbl">Reading progress</span><div class="lv-set-sub">How far you are in each book, and the time left to finish it at your reading speed.</div></div><div class="tog on" id="lv-prog-tog" role="switch" aria-label="Reading progress" onclick="lvProgToggle(this)"><div class="tknob"></div></div></div>
+      <div class="set-row" style="border-radius:0;"><div class="lv-row-txt"><span class="set-lbl">The crow</span><div class="lv-set-sub">A small companion who cheers you on, collects your words and says a line now and then.</div></div><div class="tog on" id="lv-crow-tog" role="switch" aria-label="The crow" aria-checked="true" onclick="lvCrowToggle(this)"><div class="tknob"></div></div></div>
       <div class="set-row" style="border-radius:0 0 var(--r1) var(--r1);"><div class="lv-row-txt"><span class="set-lbl">Haptic Feedback</span><div class="lv-set-sub">A light vibration when you turn a page, select text, save a word or finish a book.</div></div><div class="tog" id="lv-haptic-tog" role="switch" aria-label="Haptic Feedback" onclick="lvHapticToggle(this)"><div class="tknob"></div></div></div>
     </div>
 
@@ -8188,7 +8206,8 @@ async function open(){
   $("lvd-total").textContent=S.idx.langs.reduce((n,l)=>n+l.count,0).toLocaleString("en")+" free books";
   $("lvd-langs").innerHTML=S.idx.langs.map(l=>`<button class="lvd-lang${l.c===S.lang?" on":""}" role="tab" aria-selected="${l.c===S.lang}" data-lang="${l.c}"${l.rtl?' dir="rtl"':""}>${esc(l.n)}</button>`).join("");
   await render();
-  const on=$("lvd-langs").querySelector(".on");if(on)on.scrollIntoView({inline:"center",block:"nearest"})
+  const on=$("lvd-langs").querySelector(".on");if(on)on.scrollIntoView({inline:"center",block:"nearest"});
+  if(window.lvCrow)window.lvCrow.discover()
 }
 function curated(list){return list.slice(0,S.k[S.lang]||list.length)}
 function search(list){
@@ -8381,7 +8400,7 @@ async function go(part){
   try{
     const book=await addBook(b,part);
     S.busy=false;lvdClose();
-    toast("Added to My Library");
+    if(window.lvCrow&&window.lvCrow.on)window.lvCrow.newBook(book,langInfo(b.lang).n);else toast("Added to My Library");
     setTimeout(()=>openBook(book),120)
   }catch(e){
     console.error("discover",e);S.busy=false;
@@ -8432,6 +8451,191 @@ window.lvBack=function(){
   return _back?_back():false
 };
 window.lvDiscover={open,state:S};
+})();
+</script>
+<script id="lvc-js">
+"use strict";
+/* ===== The crow =====
+   Levora's companion. He collects the words you look up, the way crows collect shiny things.
+   He speaks in short, saved lines (no AI), at a few moments only, and never more than once a minute.
+   He can be turned off in Settings. */
+(function(){
+const $=id=>document.getElementById(id);
+const KEY="lv-crow-v1";
+const INK="#1d222b",PAPER="#f4efe4",GOLD="#c9a240",MUTE="#b9ae98";
+
+/* ---------- drawing: one body, twelve faces ---------- */
+const BODY=`<path d="M2 -62 C14 -72 34 -70 42 -56 L74 -46 L42 -36 C48 -22 46 0 36 16 C28 30 14 38 0 40 L-10 40 C-24 40 -36 36 -46 44 L-70 60 L-64 48 L-78 50 L-52 30 C-44 18 -36 4 -30 -8 C-24 -22 -14 -34 -6 -44 C-4 -52 -2 -58 2 -62 Z" fill="${INK}"/>
+<path d="M42 -44 L74 -46 L42 -36 Z" fill="#3a404c"/>
+<path d="M4 -64 L0 -73 L10 -66 L10 -75 L17 -67" fill="${INK}"/>
+<path d="M-4 16 Q-20 21 -32 31 M2 23 Q-14 30 -26 40" fill="none" stroke="${PAPER}" stroke-width="2" stroke-linecap="round"/>
+<path d="M8 40 L10 62 M22 36 L26 60 M2 64 L10 62 L18 65 M18 62 L26 60 L34 63" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+const EYE=(px,py,r,pr)=>`<g class="lvc-eye"><circle cx="24" cy="-50" r="${r||7}" fill="${PAPER}"/><circle cx="${px}" cy="${py}" r="${pr||3.8}" fill="${INK}"/></g>`;
+const TUFT=`<path d="M6 -66 L4 -80 M12 -68 L14 -82" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+const HOP=`<path d="M-2 78 L18 78 M14 84 L34 84" stroke="${MUTE}" stroke-width="2" stroke-linecap="round"/>`;
+const FACES={
+  calm:EYE(25.5,-50),
+  happy:`<path d="M17 -49 Q24 -57 31 -49" fill="none" stroke="${PAPER}" stroke-width="2.8" stroke-linecap="round"/>${HOP}<path d="M58 -72 L62 -80 M68 -66 L76 -70 M50 -78 L50 -86" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>`,
+  reading:EYE(26.5,-47)+`<path d="M42 -6 Q57 -13 72 -6 Q87 -13 102 -6 L102 9 Q87 2 72 9 Q57 2 42 9 Z" fill="#fbf7ee" stroke="${GOLD}" stroke-width="1.6" stroke-linejoin="round"/><path d="M72 -6 L72 9 M49 -2 Q59 -6 67 -2 M49 3 Q59 -1 67 3 M77 -2 Q87 -6 95 -2 M77 3 Q87 -1 95 3" fill="none" stroke="${MUTE}" stroke-width="1" stroke-linecap="round"/>`,
+  sleepy:`<path d="M17 -50 Q24 -45 31 -50" fill="none" stroke="${PAPER}" stroke-width="2.8" stroke-linecap="round"/><path d="M44 -80 h8 l-8 9 h8 M58 -94 h11 l-11 12 h11" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  surprised:TUFT+`<g class="lvc-eye"><circle cx="24" cy="-50" r="9.5" fill="${PAPER}"/><circle cx="24" cy="-50" r="3.2" fill="${INK}"/></g>`,
+  collect:EYE(25.5,-50)+`<g transform="rotate(-8 82 -44)"><rect x="66" y="-52" width="32" height="16" rx="2" fill="${GOLD}"/><path d="M71 -46 L92 -46 M71 -41 L85 -41" stroke="#fbf3dc" stroke-width="1.6" stroke-linecap="round"/></g>`,
+  excited:TUFT+`<g class="lvc-eye"><circle cx="24" cy="-50" r="8" fill="${PAPER}"/><circle cx="25.5" cy="-50" r="4.8" fill="${INK}"/><circle cx="27.3" cy="-52" r="1.5" fill="${PAPER}"/></g><path d="M56 -70 L62 -80 M66 -60 L78 -64 M48 -80 L48 -92" stroke="${GOLD}" stroke-width="2.2" stroke-linecap="round"/>${HOP}`,
+  puzzled:EYE(25,-52.5,7,3.6)+`<path d="M15 -61 L32 -57" stroke="${PAPER}" stroke-width="2.4" stroke-linecap="round"/><path d="M40 -92 Q40 -101 48 -101 Q56 -101 56 -94 Q56 -88 49 -85 L49 -80 M49 -73 L49 -72" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  missing:`<g class="lvc-eye"><path d="M17 -51 Q24 -43 31 -51 Q24 -54 17 -51 Z" fill="${PAPER}"/><circle cx="23.5" cy="-49" r="2.4" fill="${INK}"/></g><path d="M56 -72 C44 -80 44 -93 52 -93 C55 -93 56 -90 56 -89 C56 -90 57 -93 60 -93 C68 -93 68 -80 56 -72 Z" fill="none" stroke="${GOLD}" stroke-width="2.2" stroke-linejoin="round"/>`,
+  tired:`<g class="lvc-eye"><path d="M17 -50 A7 7 0 0 0 31 -50 Z" fill="${PAPER}"/><circle cx="24" cy="-47.5" r="2.6" fill="${INK}"/></g><path d="M40 -76 Q35 -66 40 -63 Q45 -66 40 -76 Z" fill="#9fb6c9"/><path d="M54 -30 Q62 -32 66 -26 M56 -22 Q63 -23 66 -18" fill="none" stroke="${MUTE}" stroke-width="1.8" stroke-linecap="round"/>`,
+  angry:`<path d="M6 -66 L2 -80 M12 -68 L12 -83 M18 -66 L22 -79" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><g class="lvc-eye"><circle cx="24" cy="-50" r="7" fill="${PAPER}"/><path d="M15 -60 L15 -54 L34 -48 L34 -60 Z" fill="${INK}"/><circle cx="25.5" cy="-48" r="3.4" fill="${INK}"/></g><path d="M46 -88 Q51 -84 47 -79 M55 -90 Q51 -85 56 -81" fill="none" stroke="#b0412e" stroke-width="2.2" stroke-linecap="round"/>`,
+  proud:`<path d="M17 -49 Q24 -56 31 -49" fill="none" stroke="${PAPER}" stroke-width="2.8" stroke-linecap="round"/><path d="M27 -31 L33 -15 L39 -31" fill="none" stroke="${GOLD}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="33" cy="-10" r="6.5" fill="${GOLD}"/><circle cx="33" cy="-10" r="2.4" fill="#fbf3dc"/>`
+};
+function svg(face){
+  return `<svg viewBox="-82 -104 190 172" aria-hidden="true">${BODY}${FACES[face]||FACES.calm}</svg>`
+}
+
+/* ---------- what he says ---------- */
+const LINES={
+  hello:["Hello. I'm the crow. I collect every word you look up.","Hi. I'll be around, collecting the words you look up."],
+  morning:["Good morning. One page is enough to start.","Morning. Your book kept your place."],
+  day:["Good afternoon. A few pages before the day runs out?","A quiet hour for a chapter?"],
+  evening:["Good evening. The best pages are read at night.","Evening. Your book is right where you left it."],
+  finished:["You finished {book}. That was all you.","The last page of {book}. Not everyone gets here.","Done. {book} is part of you now."],
+  streak:["Day {n} in a row. Keep it going.","{n} days of reading. I'm counting too.","{n} days straight. The habit is forming."],
+  session:["{m} minutes of reading. Nicely done.","{m} minutes well spent.","You read for {m} minutes. The pages noticed."],
+  late:["It's late. One more page, then sleep?","Reading at this hour? I'm yawning, but go on.","Night readers are the best readers. Don't stay up too long."],
+  discover:["Thousands of free books. Where do we even start?","So many books. Pick one that looks like you."],
+  newlang:["A book in {lang}! That's new for us.","{lang}? New words to collect. I like it."],
+  firstword:["Your first word. I'll keep it safe.","First word collected. My nest has its first shiny thing."],
+  words:["{n} words collected. My nest is getting shiny.","{n} words in your collection. I'm keeping every one.","That's {n} words. Look how far you've come."],
+  newbook:["A new book! Let's see how it begins.","Fresh pages. My favourite kind.","New book, new words to collect."],
+  again:["“{w}” again? That's {n} times. We'll get it.","“{w}” keeps coming back. Maybe save it?","{n} times for “{w}”. It will stick, I promise."],
+  missed:["There you are. I missed you.","{d} days without you. Your book missed you too.","Welcome back. I kept your place."],
+  tired:["An hour of reading. Rest your eyes for a minute?","{m} minutes straight. A short break helps the words stay."],
+  broken:["Your {n}-day streak ended. I'm not angry. Fine, a little.","We lost our {n} days. Let's start a new streak today.","{n} days, gone. Read one page and we're back."],
+  proud:["{n} days in a row. That's a real habit now.","{n} days straight. I'm impressed.","{n} days. Most people stop long before this."],
+  books:["{n} books finished. Look at you.","{n} books read to the last page. That's rare."]
+};
+const FACE_OF={hello:"calm",morning:"calm",day:"calm",evening:"calm",finished:"happy",streak:"happy",session:"reading",late:"sleepy",discover:"surprised",
+  newlang:"surprised",firstword:"collect",words:"collect",newbook:"excited",again:"puzzled",missed:"missing",tired:"tired",broken:"angry",proud:"proud",books:"proud"};
+
+/* ---------- memory ---------- */
+const st=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}return Object.assign({on:true,seen:0,lastShow:0,day:{},trans:{},done:[],langs:[],lastOpen:0,discover:false,used:{}},s||{})})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+function pick(kind){
+  const list=LINES[kind]||[""];const u=st.used[kind]||0;st.used[kind]=(u+1)%list.length;return list[u%list.length]
+}
+function fill(t,v){return t.replace(/\{(\w+)\}/g,(_,k)=>v&&v[k]!=null?String(v[k]):"")}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])}
+
+/* ---------- showing ---------- */
+let hideT=null;
+function inReader(){const r=$("sReader");return r&&!r.classList.contains("off-r")&&!r.classList.contains("off-l")}
+function tabbarShown(){const t=$("bottom-tabbar");return t&&getComputedStyle(t).display!=="none"}
+function show(kind,vars,opt){
+  opt=opt||{};
+  if(!st.on)return false;
+  if(document.querySelector(".sh-wrap.on")&&!opt.overSheet)return false;
+  const gap=opt.important?8000:60000;
+  if(!opt.force&&Date.now()-st.lastShow<gap)return false;
+  const el=$("lv-crow");if(!el)return false;
+  const text=fill(pick(kind),vars);
+  el.querySelector(".lvc-bird").innerHTML=svg(FACE_OF[kind]||"calm");
+  el.querySelector(".lvc-text").textContent=text;
+  el.classList.toggle("top",inReader());
+  el.classList.toggle("low",!inReader()&&!tabbarShown());
+  el.classList.remove("on");void el.offsetWidth;el.classList.add("on");
+  st.lastShow=Date.now();st.seen++;save();
+  clearTimeout(hideT);hideT=setTimeout(hide,Math.max(5200,1800+text.length*55));
+  return true
+}
+function hide(){const el=$("lv-crow");if(el)el.classList.remove("on");clearTimeout(hideT)}
+function later(kind,vars,opt,ms){setTimeout(()=>show(kind,vars,opt),ms||900)}
+function once(tag){const d=today();if(st.day[tag]===d)return false;st.day[tag]=d;save();return true}
+
+/* ---------- moments ---------- */
+function onOpen(){
+  const now=Date.now();const away=st.lastOpen?Math.floor((now-st.lastOpen)/864e5):0;
+  const first=!st.lastOpen;st.lastOpen=now;save();
+  const go=()=>{
+    if(document.querySelector(".sh-wrap.on")||!$("sLib")||$("sLib").classList.contains("off-l")){setTimeout(go,3000);return}
+    if(first){show("hello",null,{important:true});once("greet");return}
+    if(away>=3){show("missed",{d:away},{important:true});once("greet");return}
+    if(once("greet")){const h=new Date().getHours();show(h>=5&&h<12?"morning":h<18?"day":"evening")}
+  };
+  setTimeout(go,2600)
+}
+let session=null,timer=null;
+function onReaderOpen(b){
+  session={id:b&&b.id,start:Date.now(),tired:false};
+  const h=new Date().getHours();
+  if(h>=0&&h<4&&once("late"))later("late",null,{},1600);
+  clearInterval(timer);timer=setInterval(tick,4000)
+}
+function tick(){
+  if(!session||!inReader())return;
+  const m=Math.round((Date.now()-session.start)/60000);
+  if(!session.tired&&m>=60){session.tired=true;show("tired",{m},{important:true})}
+  const b=G.curBook;
+  if(b&&G.total>2&&G.page>=G.total&&!st.done.includes(b.id)){
+    st.done.push(b.id);if(st.done.length>500)st.done=st.done.slice(-500);save();
+    const n=st.done.length;
+    if([3,5,10,20,50,100].includes(n))later("books",{n},{important:true},700);
+    else later("finished",{book:(b.lib?b.name.replace(/, part \d+$/,""):b.name)||"this book"},{important:true},700)
+  }
+}
+function onReaderClose(){
+  clearInterval(timer);
+  if(!session)return;const m=Math.round((Date.now()-session.start)/60000);session=null;
+  if(m>=10&&m<60)later("session",{m},{},900)
+}
+
+/* ---------- hooks into the app ---------- */
+function wrap(name,after,before){
+  const f=window[name];if(typeof f!=="function")return;
+  window[name]=function(){let pre;try{pre=before&&before.apply(this,arguments)}catch(e){}const r=f.apply(this,arguments);try{after&&after.call(this,arguments,pre,r)}catch(e){}return r}
+}
+wrap("openBook",a=>onReaderOpen(a[0]));
+wrap("closeReader",()=>onReaderClose());
+wrap("updateStreakOnActivity",(a,pre)=>{
+  const s=G.streak||{};if(!pre||pre.last===s.lastActiveDate)return;
+  if(pre.cur>=3&&s.current===1)later("broken",{n:pre.cur},{important:true},1200);
+  else if([3,7,14,30,50,100,200,365].includes(s.current))later("proud",{n:s.current},{important:true},1200);
+  else if(s.current>=2&&once("streak"))later("streak",{n:s.current},{},1200)
+},()=>{const s=G.streak||{};return{last:s.lastActiveDate,cur:s.current||0}});
+wrap("doTrans",(a,pre)=>{
+  if(!pre)return;
+  const n=(st.trans[pre]||0)+1;st.trans[pre]=n;
+  const keys=Object.keys(st.trans);if(keys.length>3000)keys.slice(0,500).forEach(k=>delete st.trans[k]);
+  save();
+  if(n===3||n===6||n===10)later("again",{w:pre,n},{important:true},1800)
+},()=>{const t=(G.sel||"").trim();if(!t||t.split(/\s+/).length>3||t.length>40)return null;return t.toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu,"")||null});
+wrap("addToVocabulary",()=>{
+  let n=0;const v=G.vocabulary||{};Object.keys(v).forEach(k=>{n+=(v[k]||[]).length});
+  if(n===1)later("firstword",null,{important:true},900);
+  else if([10,25,50,100,250,500,1000].includes(n))later("words",{n},{important:true},900)
+});
+
+/* Discover tells the crow about new books */
+window.lvCrow={
+  say:(kind,vars,opt)=>show(kind,vars,opt),
+  later,
+  newBook(b,langName){
+    const lang=b&&b.lib&&b.lib.lang;
+    if(lang&&lang!=="en"&&!st.langs.includes(lang)){st.langs.push(lang);save();later("newlang",{lang:langName||lang},{important:true},1300);return}
+    if(lang&&!st.langs.includes(lang)){st.langs.push(lang);save()}
+    later("newbook",null,{important:true},1300)
+  },
+  discover(){if(st.discover)return;st.discover=true;save();later("discover",null,{important:true},700)},
+  get on(){return st.on},
+  set on(v){st.on=!!v;save();if(!v)hide()},
+  preview:svg
+};
+window.lvCrowToggle=function(el){const v=!st.on;window.lvCrow.on=v;el.classList.toggle("on",v);el.setAttribute("aria-checked",v)};
+document.addEventListener("click",e=>{if(e.target.closest("#lv-crow"))hide()});
+function init(){
+  const t=$("lv-crow-tog");if(t){t.classList.toggle("on",st.on);t.setAttribute("aria-checked",st.on)}
+  onOpen()
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
 </body>
