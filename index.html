@@ -613,22 +613,19 @@ html.kb-open .fab-scan{visibility:hidden}
 .lvd-il{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--t3);margin-top:4px}
 .lvd-lvbar.sm{margin:0;gap:2px}.lvd-lvbar.sm i{width:7px;height:3px}
 
-/* motion: one entrance per view, and the kind's colour opening into its page */
-@keyframes lvdRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes lvdPlace{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-@keyframes lvdPlaceR{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
-@keyframes lvdFade{from{opacity:0}to{opacity:1}}
-.lvd-anim .lvd-kind{animation:lvdRise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*38ms)}
-.lvd-anim .lvd-gtitle,.lvd-anim .lvd-crumb{animation:lvdFade .45s ease both}
-.lvd-anim .lvd-sh{animation:lvdFade .4s ease both;animation-delay:calc(var(--r,0)*90ms)}
-.lvd-anim .lvd-shelf .lvd-item{animation:lvdPlace .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms + var(--r,0)*90ms + 60ms)}
-.lvd-anim .lvd-shelf[dir=rtl] .lvd-item{animation-name:lvdPlaceR}
-.lvd-anim .lvd-grid .lvd-item{animation:lvdRise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
-.lvd-anim .lvd-foot{animation:lvdFade .6s ease .35s both}
-.lvd-wash{position:absolute;z-index:40;pointer-events:none;border-radius:4px 9px 9px 4px;transition:left .3s cubic-bezier(.3,.6,.2,1),top .3s cubic-bezier(.3,.6,.2,1),width .3s cubic-bezier(.3,.6,.2,1),height .3s cubic-bezier(.3,.6,.2,1),border-radius .3s ease,opacity .42s ease}
-.lvd-wash.out{opacity:0}
-#lvd-sheet.on .lvd-cov.big{animation:lvdRise .45s cubic-bezier(.2,.7,.2,1) .08s both}
-@media (prefers-reduced-motion:reduce){.lvd-anim *,.lvd-anim .lvd-item,#lvd-sheet .lvd-cov.big{animation:none!important}.lvd-wash{transition:none}}
+/* motion: only while browsing. Books ease in as they come onto a shelf or the screen,
+   and old covers drift a little behind their frame as the shelf moves. Nothing moves on a tap. */
+@supports (animation-timeline: view()){
+  @keyframes lvdComeIn{from{opacity:.35;scale:.9}to{opacity:1;scale:1}}
+  @keyframes lvdGoOut{from{opacity:1;scale:1}to{opacity:.35;scale:.9}}
+  @keyframes lvdDrift{from{translate:5% 0}to{translate:-5% 0}}
+  @keyframes lvdRiseIn{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+  .lvd-shelf .lvd-item{animation:lvdComeIn linear both,lvdGoOut linear both;animation-timeline:view(inline),view(inline);animation-range:entry 0% entry 100%,exit 0% exit 100%}
+  .lvd-shelf .lvd-cov img{scale:1.12;animation:lvdDrift linear both;animation-timeline:view(inline)}
+  .lvd-shelf[dir=rtl] .lvd-cov img{animation-direction:reverse}
+  #lvd-body>.lvd-sec,.lvd-grid .lvd-item,.lvd-kind{animation:lvdRiseIn linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+}
+@media (prefers-reduced-motion:reduce){.lvd-shelf .lvd-item,.lvd-shelf .lvd-cov img,#lvd-body>.lvd-sec,.lvd-grid .lvd-item,.lvd-kind{animation:none!important;scale:none}}
 
 /* the covers: one house style, cloth colour by kind of book */
 .lvd-cov{--ink:#f3ebdb;position:relative;aspect-ratio:2/3;border-radius:2px 6px 6px 2px;background:var(--c);color:var(--ink);overflow:hidden;box-shadow:0 1px 1px rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.22);transition:transform .15s var(--ease);display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -8214,7 +8211,6 @@ function startGrid(items){
 }
 async function render(){
   const body=$("lvd-body");
-  body.classList.remove("lvd-anim");if(!S.q.trim()){void body.offsetWidth;body.classList.add("lvd-anim")}
   if(!S.data[S.lang])body.innerHTML=`<div class="lvd-msg">Loading books…</div>`;
   let list;
   try{list=await loadLang(S.lang)}catch(e){body.innerHTML=`<div class="lvd-msg">These books could not be loaded. Check your connection, then try again.</div>`;return}
@@ -8256,20 +8252,6 @@ function more(){
   const next=S.all.slice(S.shown,S.shown+45);S.shown+=next.length;
   const first=S.shown-next.length;
   g.insertAdjacentHTML("beforeend",next.map((b,i)=>itemHTML(b,first===0?i:null)).join(""))
-}
-const calm=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-function openKind(el){
-  const g=+el.dataset.genre;
-  const host=$("sDisc"),sc=$("lvd-scroll");
-  if(calm()||!host||!sc){nav({k:"genre",g});return}
-  const a=el.getBoundingClientRect(),h=host.getBoundingClientRect(),t=sc.getBoundingClientRect();
-  const w=document.createElement("div");w.className="lvd-wash";w.style.background=getComputedStyle(el).backgroundColor;
-  Object.assign(w.style,{left:a.left-h.left+"px",top:a.top-h.top+"px",width:a.width+"px",height:a.height+"px"});
-  host.appendChild(w);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    Object.assign(w.style,{left:"0px",top:t.top-h.top+"px",width:h.width+"px",height:Math.min(t.height,180)+"px",borderRadius:"0px"});
-  }));
-  setTimeout(()=>{nav({k:"genre",g});w.classList.add("out");setTimeout(()=>w.remove(),420)},290)
 }
 function nav(v){S.view=v;$("sDisc").classList.toggle("inkind",v.k!=="home");render();const sc=$("lvd-scroll");if(sc)sc.scrollTop=0}
 function up(){const V=S.view;if(V.k==="level")nav({k:"genre",g:V.g});else if(V.k==="genre")nav({k:"home"});else return false;return true}
@@ -8416,7 +8398,7 @@ document.addEventListener("click",e=>{
     document.querySelectorAll(".lvd-lang").forEach(x=>{const on=x===lang;x.classList.toggle("on",on);x.setAttribute("aria-selected",on)});
     S.view={k:"home"};$("sDisc").classList.remove("inkind");$("lvd-scroll").scrollTop=0;render();return}
   const kind=e.target.closest(".lvd-kind");
-  if(kind){openKind(kind);return}
+  if(kind){nav({k:"genre",g:+kind.dataset.genre});return}
   const all=e.target.closest(".lvd-all");
   if(all){nav({k:"level",g:S.view.g,lv:+all.dataset.level});return}
   if(e.target.closest(".lvd-back")){up();return}
