@@ -670,19 +670,34 @@ html.kb-open .fab-scan{visibility:hidden}
 </style>
 <style id="lvc-css">
 /* ===== the crow: Levora's companion ===== */
-#lv-crow{position:absolute;left:14px;right:14px;bottom:calc(196px + var(--safe-bottom));z-index:150;display:flex;align-items:flex-end;gap:10px;pointer-events:none;opacity:0;translate:0 10px;transition:opacity .35s ease,translate .5s cubic-bezier(.2,.7,.2,1)}
-#lv-crow.on{opacity:1;translate:0 0;pointer-events:auto}
-#lv-crow.top{bottom:auto;top:calc(64px + var(--safe-top));align-items:flex-start;translate:0 -10px}
-#lv-crow.top.on{translate:0 0}
+#lv-crow{position:absolute;left:10px;right:14px;bottom:calc(190px + var(--safe-bottom));z-index:150;display:none;align-items:flex-end;gap:6px;touch-action:none;-webkit-user-select:none;user-select:none}
+#lv-crow.on{display:flex}
+#lv-crow.top{bottom:auto;top:calc(60px + var(--safe-top));align-items:flex-start}
 #lv-crow.low{bottom:calc(24px + var(--safe-bottom))}
-.lvc-bird{width:60px;height:60px;border-radius:50%;background:#efe8da;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.14),0 4px 14px rgba(0,0,0,.16);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lvc-bird svg{width:54px;height:49px;display:block}
-.lvc-bubble{position:relative;max-width:min(300px,calc(100% - 70px));background:var(--card);color:var(--t1);border:.5px solid var(--brd);border-radius:16px 16px 16px 5px;padding:11px 14px;font-family:var(--ui);font-size:13.5px;line-height:1.45;box-shadow:0 4px 18px rgba(0,0,0,.16);cursor:pointer}
-#lv-crow.top .lvc-bubble{border-radius:5px 16px 16px 16px}
-.lvc-eye{transform-box:fill-box;transform-origin:center}
-#lv-crow.on .lvc-eye{animation:lvcBlink 4.2s ease 1.1s 1}
-@keyframes lvcBlink{0%,92%,100%{scale:1 1}95%{scale:1 .12}}
-@media (prefers-reduced-motion:reduce){#lv-crow{transition:opacity .2s ease;translate:none!important}#lv-crow.on .lvc-eye{animation:none}}
+#lv-crow.away{transition:translate .32s cubic-bezier(.4,0,.6,1),opacity .32s ease;opacity:0}
+.lvc-bird{width:82px;height:74px;flex-shrink:0;cursor:grab}
+.lvc-bird svg{width:100%;height:100%;display:block;overflow:visible}
+.lvc-bubble{position:relative;max-width:min(290px,calc(100% - 90px));background:var(--card);color:var(--t1);border:.5px solid var(--brd);border-radius:16px 16px 16px 5px;padding:11px 14px;font-family:var(--ui);font-size:13.5px;line-height:1.45;box-shadow:0 4px 18px rgba(0,0,0,.18);margin-bottom:10px;min-height:20px}
+#lv-crow.top .lvc-bubble{border-radius:5px 16px 16px 16px;margin:10px 0 0}
+.lvc-hint{display:block;font-size:10.5px;color:var(--t3);margin-top:5px;opacity:0;transition:opacity .4s ease}
+#lv-crow.said .lvc-hint{opacity:1}
+
+/* he hops in, the bubble opens, he talks while the words appear, then breathes and blinks */
+@keyframes lvcHop{0%{opacity:0;translate:0 28px}55%{opacity:1;translate:0 -8px}76%{translate:0 2px}100%{translate:0 0}}
+@keyframes lvcPop{0%{opacity:0;scale:.85}100%{opacity:1;scale:1}}
+@keyframes lvcTalk{from{rotate:0deg}to{rotate:16deg}}
+@keyframes lvcBreath{0%,100%{scale:1 1}50%{scale:1 1.025}}
+@keyframes lvcBlink{0%,93%,100%{scale:1 1}96%{scale:1 .1}}
+@keyframes lvcBob{0%,100%{rotate:0deg}50%{rotate:-4deg}}
+#lv-crow.on .lvc-bird{animation:lvcHop .6s cubic-bezier(.3,.7,.3,1) both}
+#lv-crow.on .lvc-bubble{animation:lvcPop .3s cubic-bezier(.2,.8,.2,1) .38s both;transform-origin:0 100%}
+#lv-crow.top.on .lvc-bubble{transform-origin:0 0}
+.lvc-all{transform-box:fill-box;transform-origin:50% 100%;animation:lvcBreath 3.4s ease-in-out infinite}
+#lv-crow.talk .lvc-all{animation:lvcBreath 3.4s ease-in-out infinite,lvcBob .5s ease-in-out infinite}
+.lvc-jaw{transform-box:fill-box;transform-origin:0% 20%}
+#lv-crow.talk .lvc-jaw{animation:lvcTalk .16s ease-in-out infinite alternate}
+.lvc-eye{transform-box:fill-box;transform-origin:center;animation:lvcBlink 4.8s ease 1.4s infinite}
+@media (prefers-reduced-motion:reduce){#lv-crow .lvc-bird,#lv-crow .lvc-bubble,.lvc-all,.lvc-eye,#lv-crow.talk .lvc-all,#lv-crow.talk .lvc-jaw{animation:none!important}}
 </style>
 </head>
 <body>
@@ -697,7 +712,7 @@ html.kb-open .fab-scan{visibility:hidden}
     <div id="lvd-sheet-body"></div>
   </div>
 </div>
-<div id="lv-crow" role="status" aria-live="polite"><div class="lvc-bird"></div><div class="lvc-bubble"><span class="lvc-text"></span></div></div>
+<div id="lv-crow" role="status" aria-live="polite"><div class="lvc-bird"></div><div class="lvc-bubble"><span class="lvc-text"></span><span class="lvc-hint"></span></div></div>
 <div id="toast"></div>
   <!-- ماسح الصفحات: التقاط/اختيار صور، كشف حواف الصفحة، تصحيح المنظور، إزالة الظلال، ثم تعرّف على النص -->
   <div id="scn-modal" role="dialog" aria-label="Scan pages">
@@ -8331,7 +8346,9 @@ function tidy(buf){
   const src=new TextDecoder("utf-8").decode(buf);
   const d=new DOMParser().parseFromString(src,"text/html");
   d.querySelectorAll("script,style,img,svg,.pagenum,.pageno,#pg-header,#pg-footer,.pg-boilerplate").forEach(e=>e.remove());
-  d.querySelectorAll("p,div,span,li").forEach(e=>{const t=e.textContent||"";if((/Project Gutenberg/i.test(t)&&t.length<1200)||(/gutenberg\.org/i.test(e.innerHTML)&&t.length<600))e.remove()});
+  d.querySelectorAll("p,div,span,li,td").forEach(e=>{if(!e.isConnected)return;const t=e.textContent||"";
+    if((/Project Gutenberg/i.test(t)&&t.length<1200)||(/gutenberg\.org/i.test(e.innerHTML)&&t.length<600)||(/e-?book\s*\[?\s*#\s*\d+|illustrated edition of this title/i.test(t)&&t.length<500)){
+      const box=e.closest("table")||e;box.remove()}});
   return new TextEncoder().encode("<!DOCTYPE html>"+d.documentElement.outerHTML).buffer
 }
 function chapterBreaks(blocks,C){
@@ -8361,34 +8378,103 @@ function slicePart(blocks,C,part,n){
   };
   return blocks.slice(cut(part-1),cut(part))
 }
+/* the text of one part, ready for the page maker */
+async function partBlocks(b,part,C,label){
+  const n=partsOf(b);
+  label&&label("Downloading…");
+  let buf=await fetchBook(b);
+  buf=tidy(buf);
+  label&&label("Reading the text…");
+  await new Promise(r=>setTimeout(r,30));
+  const r=await C.parseHtml(buf);
+  let blocks=chapterBreaks(r.blocks.filter(x=>!(x.k==="p"&&/Project Gutenberg/i.test(C.ptext(x)))),C);
+  blocks=slicePart(blocks,C,part,n);
+  if(part>1){const t=C.para();t.h="title";C.addRun(t,b.t+", part "+part,true,false);blocks.unshift(t)}
+  return blocks
+}
+/* where to stop a piece of the book: after about `budget` characters, at a chapter break if one is near */
+function cutAt(blocks,from,budget,C){
+  const len=x=>x.k==="p"?C.ptext(x).length:0;
+  let acc=0,i=from;
+  for(;i<blocks.length;i++){acc+=len(blocks[i]);if(acc>=budget)break}
+  if(i>=blocks.length)return blocks.length;
+  let extra=0;
+  for(let j=i+1;j<blocks.length;j++){extra+=len(blocks[j]);if(blocks[j].k==="pb")return j;if(extra>budget*.6)break}
+  return i+1
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const FIRST=14000,STEP=40000;   // about 14 pages to open at once, then 40 pages at a time in the background
 async function addBook(b,part){
   const C=window.lvLibConv;if(!C)throw new Error("converter");
   const n=partsOf(b);
   const btn=$("lvd-sheet").querySelector(`.lvd-btn[data-part="${part}"]`);
   const label=t=>{if(btn)btn.textContent=t};
-  label("Downloading…");
-  let buf=await fetchBook(b);
-  buf=tidy(buf);
-  label("Preparing your book…");
-  const r=await C.parseHtml(buf);
-  let blocks=chapterBreaks(r.blocks.filter(x=>!(x.k==="p"&&/Project Gutenberg/i.test(C.ptext(x)))),C);
-  blocks=slicePart(blocks,C,part,n);
-  if(part>1){const t=C.para();t.h="title";C.addRun(t,b.t+", part "+part,true,false);blocks.unshift(t)}
-  const out=await C.render(blocks,p=>label("Preparing your book… "+Math.round(p*100)+"%"));
-  if(out.pages.length>=800)toast("Only the first 800 pages of this part were added",3200);
+  const blocks=await partBlocks(b,part,C,label);
+  const cut=cutAt(blocks,0,FIRST,C);
+  label("Preparing the first pages…");
+  const out=await C.render(blocks.slice(0,cut),p=>label("Preparing the first pages… "+Math.round(p*100)+"%"));
   const name=b.t+(n>1?", part "+part:"");
-  const file=new File([C.pdf(out.pages)],name.replace(/[\\/:*?"<>|]/g," ").slice(0,90)+".pdf",{type:"application/pdf"});
+  const file=new File([C.pdf(out.pages)],fileName(name),{type:"application/pdf"});
   const L=langInfo(b.lang);
   const cover=await coverImage(b,L.rtl);
   const book={id:Date.now()+"",name,data:file,prog:0,pal:rPal(),cover,theme:G.globalTheme||"paper",opened:Date.now(),
     author:b.a||undefined,ocrData:out.ocr,ocrLang:C.tess[b.lang]||C.tess[b.lang==="zh"?"zh-CN":b.lang]||"eng",
-    lib:{src:b.lang==="ar"?"a":"g",id:b.id,part,parts:n,lang:b.lang,lv:b.lv,g:b.g}};
+    lib:{src:b.lang==="ar"?"a":"g",id:b.id,part,parts:n,lang:b.lang,lv:b.lv,g:b.g,t:b.t,a:b.a,w:b.w}};
   if(!book.author)delete book.author;
+  if(cut<blocks.length)book.lvPartial=1;
   G.books.push(book);G.bm[book.id]=book;
   await Promise.all([dbSaveBook(book),lvStoreFile(book,file)]);
   renderLib();
+  if(cut<blocks.length)finish(book,blocks,out,cut,C);
   return book
 }
+function fileName(name){return name.replace(/[\\/:*?"<>|]/g," ").slice(0,90)+".pdf"}
+/* the rest of the book is made while you read; then the book is swapped in place, on the same page */
+const making=new Set();
+async function finish(book,blocks,first,from,C){
+  if(making.has(book.id))return;making.add(book.id);
+  try{
+    const pages=first?first.pages.slice():[],ocr=Object.assign({},first?first.ocr:{});
+    let i=from;
+    while(i<blocks.length&&pages.length<800){
+      const j=cutAt(blocks,i,STEP,C);
+      const o=await C.render(blocks.slice(i,j));
+      const base=pages.length;o.pages.forEach(pg=>pages.push(pg));Object.keys(o.ocr).forEach(k=>{ocr[base+ +k]=o.ocr[k]});
+      i=j;book.lvPrep=Math.round(i/blocks.length*100);
+      await sleep(G.curBook===book?250:40)
+    }
+    if(pages.length>150)Object.keys(ocr).forEach(k=>{(ocr[k].lines||[]).forEach(l=>{delete l.w})});
+    const file=new File([C.pdf(pages)],fileName(book.name),{type:"application/pdf"});
+    book.ocrData=ocr;delete book.lvPartial;delete book.lvPrep;
+    await Promise.all([dbSaveBook(book),lvStoreFile(book,file)]);
+    if(G.curBook===book&&G.pdf){
+      const at=G.page;book.data=file;
+      try{const old=G.pdf;await loadPDF(file,at);try{old.destroy()}catch(e){}}catch(e){console.warn("swap",e)}
+    }
+    renderLib()
+  }catch(e){console.warn("finish book",e)}
+  finally{making.delete(book.id)}
+}
+/* a book that was still being made when Levora closed is finished on the next start */
+async function resume(){
+  const C=window.lvLibConv;if(!C||!window.G||!G.books)return;
+  for(const book of G.books.filter(x=>x.lvPartial&&x.lib)){
+    try{
+      const b={id:book.lib.id,lang:book.lib.lang,t:book.lib.t||book.name,w:book.lib.w||0,a:book.lib.a||""};
+      const blocks=await partBlocks(Object.assign(b,{w:book.lib.w||0}),book.lib.part||1,C);
+      await finish(book,blocks,null,0,C)
+    }catch(e){console.warn("resume",e)}
+  }
+}
+setTimeout(resume,7000);
+/* reaching the end of the pages made so far */
+let _lastNote=0;
+setInterval(()=>{
+  const b=window.G&&G.curBook;
+  if(!b||!b.lvPartial||!G.total||G.page<G.total)return;
+  if(Date.now()-_lastNote<9000)return;_lastNote=Date.now();
+  toast("The next pages are almost ready"+(b.lvPrep?" ("+b.lvPrep+"%)":""),2600)
+},1500);
 async function go(part){
   const b=S.cur;if(!b||S.busy)return;
   S.pick={id:b.id,part};
@@ -8450,6 +8536,13 @@ window.lvBack=function(){
   if(shown&&!document.querySelector(".sh-wrap.on")&&!S.q.trim()&&up())return true;
   return _back?_back():false
 };
+function syncBg(){
+  const a=$("app");if(!a)return;
+  const bg=(getComputedStyle(a).getPropertyValue("--bg")||"").trim();
+  if(bg){document.documentElement.style.background=bg;document.body.style.background=bg}
+}
+try{new MutationObserver(syncBg).observe($("app"),{attributes:true,attributeFilter:["data-reader-theme","data-theme","class","style"]})}catch(e){}
+setTimeout(syncBg,300);
 window.lvDiscover={open,state:S};
 })();
 </script>
@@ -8466,7 +8559,7 @@ const INK="#1d222b",PAPER="#f4efe4",GOLD="#c9a240",MUTE="#b9ae98";
 
 /* ---------- drawing: one body, twelve faces ---------- */
 const BODY=`<path d="M2 -62 C14 -72 34 -70 42 -56 L74 -46 L42 -36 C48 -22 46 0 36 16 C28 30 14 38 0 40 L-10 40 C-24 40 -36 36 -46 44 L-70 60 L-64 48 L-78 50 L-52 30 C-44 18 -36 4 -30 -8 C-24 -22 -14 -34 -6 -44 C-4 -52 -2 -58 2 -62 Z" fill="${INK}"/>
-<path d="M42 -44 L74 -46 L42 -36 Z" fill="#3a404c"/>
+<path class="lvc-jaw" d="M42 -44 L72 -45.6 L42 -37 Z" fill="#3a404c"/>
 <path d="M4 -64 L0 -73 L10 -66 L10 -75 L17 -67" fill="${INK}"/>
 <path d="M-4 16 Q-20 21 -32 31 M2 23 Q-14 30 -26 40" fill="none" stroke="${PAPER}" stroke-width="2" stroke-linecap="round"/>
 <path d="M8 40 L10 62 M22 36 L26 60 M2 64 L10 62 L18 65 M18 62 L26 60 L34 63" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -8487,8 +8580,14 @@ const FACES={
   angry:`<path d="M6 -66 L2 -80 M12 -68 L12 -83 M18 -66 L22 -79" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><g class="lvc-eye"><circle cx="24" cy="-50" r="7" fill="${PAPER}"/><path d="M15 -60 L15 -54 L34 -48 L34 -60 Z" fill="${INK}"/><circle cx="25.5" cy="-48" r="3.4" fill="${INK}"/></g><path d="M46 -88 Q51 -84 47 -79 M55 -90 Q51 -85 56 -81" fill="none" stroke="#b0412e" stroke-width="2.2" stroke-linecap="round"/>`,
   proud:`<path d="M17 -49 Q24 -56 31 -49" fill="none" stroke="${PAPER}" stroke-width="2.8" stroke-linecap="round"/><path d="M27 -31 L33 -15 L39 -31" fill="none" stroke="${GOLD}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="33" cy="-10" r="6.5" fill="${GOLD}"/><circle cx="33" cy="-10" r="2.4" fill="#fbf3dc"/>`
 };
-function svg(face){
-  return `<svg viewBox="-82 -104 190 172" aria-hidden="true">${BODY}${FACES[face]||FACES.calm}</svg>`
+const SIL="M2 -62 C14 -72 34 -70 42 -56 L74 -46 L42 -36 C48 -22 46 0 36 16 C28 30 14 38 0 40 L-10 40 C-24 40 -36 36 -46 44 L-70 60 L-64 48 L-78 50 L-52 30 C-44 18 -36 4 -30 -8 C-24 -22 -14 -34 -6 -44 C-4 -52 -2 -58 2 -62 Z";
+function isDark(){
+  try{const bg=getComputedStyle($("app")).getPropertyValue("--bg").trim();const c=document.createElement("canvas").getContext("2d");c.fillStyle=bg;const h=c.fillStyle;
+    const n=parseInt(h.slice(1),16);const r=n>>16&255,g=n>>8&255,b=n&255;return(0.2126*r+0.7152*g+0.0722*b)/255<.45}catch(e){return false}
+}
+function svg(face,dark){
+  const rim=dark?`<g fill="none" stroke="rgba(244,239,228,.62)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="${SIL}"/><path d="M4 -64 L0 -73 L10 -66 L10 -75 L17 -67"/><path d="M8 40 L10 62 M22 36 L26 60 M2 64 L10 62 L18 65 M18 62 L26 60 L34 63"/></g>`:"";
+  return `<svg viewBox="-82 -104 190 172" aria-hidden="true"><g class="lvc-all">${rim}${BODY}${FACES[face]||FACES.calm}</g></svg>`
 }
 
 /* ---------- what he says ---------- */
@@ -8527,7 +8626,7 @@ function fill(t,v){return t.replace(/\{(\w+)\}/g,(_,k)=>v&&v[k]!=null?String(v[k
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])}
 
 /* ---------- showing ---------- */
-let hideT=null;
+let typeT=null;
 function inReader(){const r=$("sReader");return r&&!r.classList.contains("off-r")&&!r.classList.contains("off-l")}
 function tabbarShown(){const t=$("bottom-tabbar");return t&&getComputedStyle(t).display!=="none"}
 function show(kind,vars,opt){
@@ -8538,16 +8637,47 @@ function show(kind,vars,opt){
   if(!opt.force&&Date.now()-st.lastShow<gap)return false;
   const el=$("lv-crow");if(!el)return false;
   const text=fill(pick(kind),vars);
-  el.querySelector(".lvc-bird").innerHTML=svg(FACE_OF[kind]||"calm");
-  el.querySelector(".lvc-text").textContent=text;
+  el.classList.remove("on","said","talk","away");el.style.translate="";el.style.opacity="";
+  el.querySelector(".lvc-bird").innerHTML=svg(FACE_OF[kind]||"calm",isDark());
+  const tx=el.querySelector(".lvc-text");tx.textContent="";
+  el.querySelector(".lvc-hint").textContent=st.seen<3?"Swipe me away when you're done":"";
   el.classList.toggle("top",inReader());
   el.classList.toggle("low",!inReader()&&!tabbarShown());
-  el.classList.remove("on");void el.offsetWidth;el.classList.add("on");
+  void el.offsetWidth;el.classList.add("on");
   st.lastShow=Date.now();st.seen++;save();
-  clearTimeout(hideT);hideT=setTimeout(hide,Math.max(5200,1800+text.length*55));
+  clearInterval(typeT);
+  const calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(calm){tx.textContent=text;el.classList.add("said");return true}
+  let i=0;
+  setTimeout(()=>{
+    el.classList.add("talk");
+    typeT=setInterval(()=>{
+      i+=1;tx.textContent=text.slice(0,i);
+      if(i>=text.length){clearInterval(typeT);el.classList.remove("talk");el.classList.add("said")}
+    },26)
+  },520);
+  el._full=text;
   return true
 }
-function hide(){const el=$("lv-crow");if(el)el.classList.remove("on");clearTimeout(hideT)}
+function hide(dir){
+  const el=$("lv-crow");if(!el||!el.classList.contains("on"))return;
+  clearInterval(typeT);el.classList.remove("talk");
+  el.classList.add("away");
+  el.style.translate=(dir==="left"?"-120%":dir==="right"?"120%":"0")+" "+(dir==="up"?"-60px":dir==="down"?"60px":"0");
+  setTimeout(()=>{el.classList.remove("on","away","said");el.style.translate="";el.style.opacity=""},330)
+}
+/* drag him away; a tap finishes his sentence */
+(function(){
+  let sx=0,sy=0,dx=0,dy=0,down=false,moved=false;
+  document.addEventListener("pointerdown",e=>{const el=e.target.closest("#lv-crow");if(!el)return;down=true;moved=false;sx=e.clientX;sy=e.clientY;dx=dy=0;el.style.transition="none";try{el.setPointerCapture(e.pointerId)}catch(x){}});
+  document.addEventListener("pointermove",e=>{if(!down)return;const el=$("lv-crow");dx=e.clientX-sx;dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;el.style.translate=dx+"px "+dy*.6+"px";el.style.opacity=String(Math.max(.25,1-Math.abs(dx)/320-Math.abs(dy)/240))});
+  const end=()=>{if(!down)return;down=false;const el=$("lv-crow");el.style.transition="";
+    if(Math.abs(dx)>70)hide(dx<0?"left":"right");
+    else if(Math.abs(dy)>50)hide(dy<0?"up":"down");
+    else{el.style.translate="";el.style.opacity="";
+      if(!moved&&el.classList.contains("talk")){clearInterval(typeT);el.querySelector(".lvc-text").textContent=el._full||"";el.classList.remove("talk");el.classList.add("said")}}};
+  document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
+})();
 function later(kind,vars,opt,ms){setTimeout(()=>show(kind,vars,opt),ms||900)}
 function once(tag){const d=today();if(st.day[tag]===d)return false;st.day[tag]=d;save();return true}
 
@@ -8575,7 +8705,7 @@ function tick(){
   const m=Math.round((Date.now()-session.start)/60000);
   if(!session.tired&&m>=60){session.tired=true;show("tired",{m},{important:true})}
   const b=G.curBook;
-  if(b&&G.total>2&&G.page>=G.total&&!st.done.includes(b.id)){
+  if(b&&!b.lvPartial&&G.total>2&&G.page>=G.total&&!st.done.includes(b.id)){
     st.done.push(b.id);if(st.done.length>500)st.done=st.done.slice(-500);save();
     const n=st.done.length;
     if([3,5,10,20,50,100].includes(n))later("books",{n},{important:true},700);
@@ -8626,11 +8756,10 @@ window.lvCrow={
   },
   discover(){if(st.discover)return;st.discover=true;save();later("discover",null,{important:true},700)},
   get on(){return st.on},
-  set on(v){st.on=!!v;save();if(!v)hide()},
+  set on(v){st.on=!!v;save();if(!v)hide("down")},
   preview:svg
 };
 window.lvCrowToggle=function(el){const v=!st.on;window.lvCrow.on=v;el.classList.toggle("on",v);el.setAttribute("aria-checked",v)};
-document.addEventListener("click",e=>{if(e.target.closest("#lv-crow"))hide()});
 function init(){
   const t=$("lv-crow-tog");if(t){t.classList.toggle("on",st.on);t.setAttribute("aria-checked",st.on)}
   onOpen()
