@@ -563,7 +563,8 @@ html.kb-open .fab-scan{visibility:hidden}
 .lvd-hdr{padding:calc(10px + var(--safe-top)) 20px 6px;display:flex;align-items:baseline;justify-content:space-between;flex-shrink:0}
 .lvd-h1{font-family:var(--serif);font-size:25px;font-weight:300;color:var(--t1);letter-spacing:.04em}
 .lvd-total{font-size:11.5px;color:var(--t3)}
-.lvd-langs{display:flex;gap:20px;overflow-x:auto;padding:4px 20px 2px;scrollbar-width:none;flex-shrink:0}
+.lvd-langs{display:flex;gap:20px;overflow-x:auto;padding:4px 20px 2px;scrollbar-width:none;flex-shrink:0;max-height:60px;transition:max-height .32s cubic-bezier(.3,.6,.2,1),opacity .22s ease,padding .32s cubic-bezier(.3,.6,.2,1)}
+#sDisc.inkind .lvd-langs{max-height:0;opacity:0;padding-top:0;padding-bottom:0;pointer-events:none}
 .lvd-langs::-webkit-scrollbar,.lvd-shelf::-webkit-scrollbar,.lvd-levels::-webkit-scrollbar{display:none}
 .lvd-lang{font-size:14px;color:var(--t3);white-space:nowrap;padding:6px 0 7px;border:none;border-bottom:1.5px solid transparent;background:none;font-family:var(--ui);cursor:pointer}
 .lvd-lang.on{color:var(--t1);border-bottom-color:color-mix(in srgb,var(--steel) 85%,transparent)}
@@ -634,6 +635,9 @@ html.kb-open .fab-scan{visibility:hidden}
 .lvd-cov::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.26) 0,rgba(0,0,0,.08) 5%,rgba(255,255,255,.07) 7%,transparent 12%);pointer-events:none}
 .lvd-cov::after{content:"";position:absolute;inset:6.5% 7% 6.5% 11%;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);pointer-events:none}
 .lvd-cov.lt{--ink:#2b2216}
+.lvd-cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:var(--c)}
+.lvd-cov.img::before{z-index:2}
+.lvd-cov.img::after{display:none}
 .lvd-ct{position:relative;margin:24% 14% 0 18%;font-family:"Cormorant Garamond",var(--serif),"Noto Naskh Arabic",serif;font-weight:600;font-size:14px;line-height:1.1;letter-spacing:.01em;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 .lvd-ct.m{font-size:12.5px}.lvd-ct.s{font-size:11px;-webkit-line-clamp:6}
 .lvd-rule{position:relative;width:16%;height:1px;background:color-mix(in srgb,var(--ink) 55%,transparent);margin:9% 0 0 4%}
@@ -8087,7 +8091,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;",
 function base(){return BASE_DEFAULT}
 function langInfo(c){return (S.idx&&S.idx.langs.find(l=>l.c===c))||{c,n:c,rtl:false}}
 function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ًͯ-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")}
-function row(r){return{id:r[0],t:r[1],a:r[2],lv:r[3],g:r[4],w:r[5]*1000,tr:r[6]||""}}
+function row(r){return{id:r[0],t:r[1],a:r[2],lv:r[3],g:r[4],w:r[5]*1000,tr:r[6]||"",cv:r[7]===1}}
 
 /* the catalog comes from the books server and is kept on the phone, so Discover opens at once next time */
 async function gunzip(buf){
@@ -8125,8 +8129,9 @@ async function loadLang(c){
 function titleClass(t){const n=t.length,lw=Math.max.apply(null,t.split(/\s+/).map(w=>w.length));return(n>48||lw>12)?"s":(n>24||lw>9)?"m":""}
 function coverHTML(b,big){
   const rtl=langInfo(S.lang).rtl;
-  return `<div class="lvd-cov${big?" big":""}${LIGHT[b.g]?" lt":""}" lang="${S.lang}" style="--c:${COLORS[b.g]||COLORS[18]}"${rtl?' dir="rtl"':""} aria-hidden="true">
-    <div class="lvd-ct ${titleClass(b.t)}">${esc(b.t)}</div><div class="lvd-rule"></div><div class="lvd-ca">${esc(b.a)}</div></div>`
+  const img=b.cv?`<img src="${STATIC}v/${b.id}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('img');this.remove()">`:"";
+  return `<div class="lvd-cov${big?" big":""}${LIGHT[b.g]?" lt":""}${b.cv?" img":""}" lang="${S.lang}" style="--c:${COLORS[b.g]||COLORS[18]}"${rtl?' dir="rtl"':""} aria-hidden="true">
+    <div class="lvd-ct ${titleClass(b.t)}">${esc(b.t)}</div><div class="lvd-rule"></div><div class="lvd-ca">${esc(b.a)}</div>${img}</div>`
 }
 function levelHTML(lv){
   if(!(lv>=0))return"";
@@ -8137,7 +8142,18 @@ function itemHTML(b,i,r){
   return `<div class="lvd-item"${st} role="button" tabindex="0" data-id="${esc(b.id)}" aria-label="${esc(b.t)}${b.a?", "+esc(b.a):""}${b.lv>=0?", "+LEVEL_TEXT[b.lv]:""}">${coverHTML(b)}<div class="lvd-it">${esc(b.t)}</div><div class="lvd-ia">${esc(b.a)}</div>${levelHTML(b.lv)}</div>`
 }
 /* the same cover as an image, for the book in My Library */
+async function realCover(b){
+  try{
+    const r=await fetch(STATIC+"v/"+b.id+".webp");if(!r.ok)return null;
+    const bmp=await createImageBitmap(await r.blob());
+    const W=400,H=600,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+    const sc=Math.max(W/bmp.width,H/bmp.height),w=bmp.width*sc,h=bmp.height*sc;
+    x.imageSmoothingQuality="high";x.drawImage(bmp,(W-w)/2,(H-h)/2,w,h);
+    return cv.toDataURL("image/jpeg",.9)
+  }catch(e){return null}
+}
 async function coverImage(b,rtl){
+  if(b.cv){const real=await realCover(b);if(real)return real}
   try{await document.fonts.load('600 40px "Cormorant Garamond"')}catch(e){}
   const W=480,H=720,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
   const ink=LIGHT[b.g]?"#2b2216":"#f3ebdb";
@@ -8255,7 +8271,7 @@ function openKind(el){
   }));
   setTimeout(()=>{nav({k:"genre",g});w.classList.add("out");setTimeout(()=>w.remove(),420)},290)
 }
-function nav(v){S.view=v;render();const sc=$("lvd-scroll");if(sc)sc.scrollTop=0}
+function nav(v){S.view=v;$("sDisc").classList.toggle("inkind",v.k!=="home");render();const sc=$("lvd-scroll");if(sc)sc.scrollTop=0}
 function up(){const V=S.view;if(V.k==="level")nav({k:"genre",g:V.g});else if(V.k==="genre")nav({k:"home"});else return false;return true}
 let _qT=null;
 window.lvdSearch=function(v){clearTimeout(_qT);_qT=setTimeout(()=>{S.q=v||"";render();$("lvd-scroll").scrollTop=0},220)};
@@ -8264,6 +8280,12 @@ window.lvdSearch=function(v){clearTimeout(_qT);_qT=setTimeout(()=>{S.q=v||"";ren
 function find(id){const list=S.data[S.lang]||[];return list.find(b=>String(b.id)===String(id))}
 function partsOf(b){const per=b.lang==="ar"?5.5:5.9;const chars=b.w*per;return chars>700000?Math.ceil(chars/600000):1}
 function inLibrary(b,part){return G.books.find(x=>x.lib&&String(x.lib.id)===String(b.id)&&(x.lib.part||1)===part)}
+/* the part you are on: the one opened last, otherwise part 1 */
+function currentPart(b,n){
+  let best=null;
+  for(let p=1;p<=n;p++){const x=inLibrary(b,p);if(x&&(!best||(x.opened||0)>(best.opened||0)))best=x}
+  return best?best.lib.part:1
+}
 function hours(w){const h=w/13200;return h<1?"under an hour":h<1.5?"about 1 hour":"about "+Math.round(h)+" hours"}
 function sheetHTML(b){
   const L=langInfo(b.lang);const n=partsOf(b);
@@ -8271,8 +8293,9 @@ function sheetHTML(b){
   let act;
   if(n===1){const have=inLibrary(b,1);act=`<button class="lvd-btn" id="lvd-go" data-part="1">${have?"Open in My Library":"Read now"}</button>`}
   else{
+    const on=S.pick&&S.pick.id===b.id?S.pick.part:currentPart(b,n);
     act=`<div class="lvd-parts"><p>This book is long, so it comes in ${n} parts. Each part is added to My Library as its own book.</p><div class="lvd-pgrid" style="grid-template-columns:repeat(${n<=3?n:n===4?2:3},1fr)">`+
-      Array.from({length:n},(_,i)=>{const have=inLibrary(b,i+1);return`<button class="lvd-btn${i?" sec":""}" data-part="${i+1}">${have?"Open part "+(i+1):"Part "+(i+1)}</button>`}).join("")+`</div></div>`
+      Array.from({length:n},(_,i)=>{const have=inLibrary(b,i+1);return`<button class="lvd-btn${i+1===on?"":" sec"}" data-part="${i+1}" aria-pressed="${i+1===on}">${have?"Open part "+(i+1):"Part "+(i+1)}</button>`}).join("")+`</div></div>`
   }
   return `<div class="lvd-top">${coverHTML(b,true)}<div class="lvd-head"><h2 class="lvd-title" id="lvd-title"${L.rtl?' dir="rtl"':""}>${esc(b.t)}</h2><div class="lvd-by"${L.rtl?' dir="rtl"':""}>${esc(b.a||"Unknown author")}</div>${b.tr?`<div class="lvd-tr">Translated by ${esc(b.tr)}</div>`:""}</div></div>
     <dl class="lvd-facts">${lv}<dt>Length</dt><dd>${Math.max(1,Math.round(b.w/1000)).toLocaleString("en")}k words</dd><dt>Reading time</dt><dd>${hours(b.w)}</dd><dt>Language</dt><dd${L.rtl?' dir="rtl"':""}>${esc(L.n)}</dd><dt>Kind</dt><dd>${esc(S.idx.genres[b.g]||"")}</dd></dl>
@@ -8280,7 +8303,7 @@ function sheetHTML(b){
 }
 function openSheet(id){
   const b=find(id);if(!b)return;
-  b.lang=S.lang;S.cur=b;
+  b.lang=S.lang;S.cur=b;S.pick=null;
   $("lvd-sheet-body").innerHTML=sheetHTML(b);
   const sh=$("lvd-sheet");sh.classList.add("on");sh.setAttribute("aria-hidden","false");
   const f=sh.querySelector(".lvd-btn");if(f)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(e){}},280)
@@ -8367,6 +8390,8 @@ async function addBook(b,part){
 }
 async function go(part){
   const b=S.cur;if(!b||S.busy)return;
+  S.pick={id:b.id,part};
+  $("lvd-sheet").querySelectorAll(".lvd-pgrid .lvd-btn").forEach(x=>{const on=+x.dataset.part===part;x.classList.toggle("sec",!on);x.setAttribute("aria-pressed",on)});
   const have=inLibrary(b,part);
   if(have){lvdClose();setTimeout(()=>openBook(have),60);return}
   S.busy=true;
@@ -8389,7 +8414,7 @@ document.addEventListener("click",e=>{
   const lang=e.target.closest(".lvd-lang");
   if(lang){S.lang=lang.dataset.lang;try{localStorage.setItem(LS_LANG,S.lang)}catch(x){}
     document.querySelectorAll(".lvd-lang").forEach(x=>{const on=x===lang;x.classList.toggle("on",on);x.setAttribute("aria-selected",on)});
-    S.view={k:"home"};$("lvd-scroll").scrollTop=0;render();return}
+    S.view={k:"home"};$("sDisc").classList.remove("inkind");$("lvd-scroll").scrollTop=0;render();return}
   const kind=e.target.closest(".lvd-kind");
   if(kind){openKind(kind);return}
   const all=e.target.closest(".lvd-all");
