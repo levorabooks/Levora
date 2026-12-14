@@ -590,6 +590,28 @@ html.kb-open .fab-scan{visibility:hidden}
 .lvd-msg{padding:60px 28px;text-align:center;color:var(--t2);font-size:13.5px;line-height:1.6}
 .lvd-msg button{margin-top:14px}
 
+/* kinds of books: same cloth colours as the covers */
+.lvd-kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 20px 0}
+@media (min-width:600px){.lvd-kinds{grid-template-columns:repeat(3,1fr)}}
+.lvd-kind{--ink:#f3ebdb;position:relative;min-height:84px;border:none;border-radius:4px 9px 9px 4px;background:var(--c);color:var(--ink);text-align:left;padding:14px 14px 12px 20px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;overflow:hidden;font-family:var(--ui);box-shadow:0 1px 1px rgba(0,0,0,.16),0 3px 10px rgba(0,0,0,.16);-webkit-tap-highlight-color:transparent;transition:transform .15s var(--ease)}
+.lvd-kind::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(255,255,255,.06))}
+.lvd-kind::after{content:"";position:absolute;inset:6px 6px 6px 13px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);border-radius:2px 6px 6px 2px;pointer-events:none}
+.lvd-kind.lt{--ink:#2b2216}
+.lvd-kind:active{transform:scale(.97)}
+.lvd-kind:focus-visible{outline:2px solid color-mix(in srgb,var(--steel) 80%,transparent);outline-offset:2px}
+.lvd-kn{position:relative;font-family:"Cormorant Garamond",var(--serif);font-weight:600;font-size:20px;line-height:1.1}
+.lvd-kc{position:relative;font-size:11px;opacity:.78;margin-top:10px;font-variant-numeric:lining-nums}
+.lvd-foot{font-size:12px;color:var(--t3);line-height:1.55;padding:18px 24px 0;margin:0;text-align:center}
+.lvd-crumb{padding:4px 14px 0}
+.lvd-back{background:none;border:none;color:var(--t2);font-family:var(--ui);font-size:13.5px;padding:8px 6px;cursor:pointer}
+.lvd-gtitle{padding:2px 20px 0}
+.lvd-gtitle h1{font-family:var(--serif);font-size:30px;font-weight:400;color:var(--t1);margin:0;line-height:1.1}
+.lvd-gtitle span{display:block;font-size:12px;color:var(--t3);margin-top:5px;font-variant-numeric:lining-nums}
+.lvd-sh h2 .lvd-lvbar{display:inline-flex;margin:0 9px 0 0;vertical-align:middle;position:relative;top:-2px}
+.lvd-all{background:none;border:none;color:var(--t2);font-size:12px;font-family:var(--ui);cursor:pointer;padding:4px 0;font-variant-numeric:lining-nums}
+.lvd-il{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--t3);margin-top:4px}
+.lvd-lvbar.sm{margin:0;gap:2px}.lvd-lvbar.sm i{width:7px;height:3px}
+
 /* the covers: one house style, cloth colour by kind of book */
 .lvd-cov{--ink:#f3ebdb;position:relative;aspect-ratio:2/3;border-radius:2px 6px 6px 2px;background:var(--c);color:var(--ink);overflow:hidden;box-shadow:0 1px 1px rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.22);transition:transform .15s var(--ease);display:flex;flex-direction:column;align-items:center;text-align:center}
 .lvd-cov::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.26) 0,rgba(0,0,0,.08) 5%,rgba(255,255,255,.07) 7%,transparent 12%);pointer-events:none}
@@ -743,7 +765,6 @@ html.kb-open .fab-scan{visibility:hidden}
         <svg width="13" height="13" fill="none" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" stroke="color-mix(in srgb, var(--steel) 78%, transparent)" stroke-width="1.2"/><line x1="8.5" y1="8.5" x2="11.5" y2="11.5" stroke="color-mix(in srgb, var(--steel) 78%, transparent)" stroke-width="1.2" stroke-linecap="round"/></svg>
         <input maxlength="80" id="lvd-q" type="text" enterkeyhint="search" placeholder="Title or author" autocomplete="off" oninput="lvdSearch(this.value)" aria-label="Search by title or author">
       </div>
-      <div class="lvd-levels" id="lvd-levels" role="group" aria-label="How hard the books are"></div>
     </div>
     <div id="lvd-body"></div>
   </div>
@@ -8035,15 +8056,15 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
    rest work exactly as for any other book. Very long books come in parts. */
 (function(){
 const $=id=>document.getElementById(id);
-const LS_LANG="lvd-lang",LS_LV="lvd-level";
+const LS_LANG="lvd-lang";
 const BASE_DEFAULT="https://levora-books.levora.workers.dev";
 const STATIC="https://levorabooks.github.io/Levora/books/";   // catalog, Arabic books and the most-read books, kept compressed
 const COLORS={0:"#2f4a5c",1:"#6b3f26",2:"#2c2f45",3:"#1f4f5e",4:"#7a3a4c",5:"#5b4630",6:"#d09a3e",7:"#3f5b3c",8:"#4b3c6e",9:"#8a2e2e",
   10:"#b9682c",11:"#3e3a5e",12:"#46566b",13:"#5a4632",14:"#363d36",15:"#5e4b1f",16:"#2d6070",17:"#26434f",18:"#4c5059",19:"#4c5059"};
 const LIGHT={6:1};
 const LEVEL_TEXT=["Easier","Standard","Challenging","Very challenging"];
-const SHELF_GENRES=[0,1,2,3,4,6,7,5,8,9,11,12,13,14,16];
-const S={idx:null,lang:null,data:{},level:-1,q:"",all:null,shown:0,io:null,busy:false,cur:null};
+const S={idx:null,lang:null,data:{},k:{},view:{k:"home"},q:"",all:null,shown:0,io:null,busy:false,cur:null};
+const GENRE_ORDER=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,17,15,18,19];
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
 function base(){return BASE_DEFAULT}
@@ -8080,7 +8101,7 @@ async function loadLang(c){
   if(S.data[c])return S.data[c];
   const j=await getJSON(c+".json");
   const list=j.b.map(row);list.forEach(b=>{b.f=fold(b.t+" "+b.a+" "+b.tr)});
-  S.data[c]=list;return list
+  S.data[c]=list;S.k[c]=j.k||list.length;return list
 }
 
 /* ---------- covers ---------- */
@@ -8090,8 +8111,12 @@ function coverHTML(b,big){
   return `<div class="lvd-cov${big?" big":""}${LIGHT[b.g]?" lt":""}" lang="${S.lang}" style="--c:${COLORS[b.g]||COLORS[18]}"${rtl?' dir="rtl"':""} aria-hidden="true">
     <div class="lvd-ct ${titleClass(b.t)}">${esc(b.t)}</div><div class="lvd-rule"></div><div class="lvd-ca">${esc(b.a)}</div></div>`
 }
+function levelHTML(lv){
+  if(!(lv>=0))return"";
+  return `<div class="lvd-il"><span class="lvd-lvbar sm" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span>${LEVEL_TEXT[lv]}</div>`
+}
 function itemHTML(b){
-  return `<div class="lvd-item" role="button" tabindex="0" data-id="${esc(b.id)}" aria-label="${esc(b.t)}${b.a?", "+esc(b.a):""}">${coverHTML(b)}<div class="lvd-it">${esc(b.t)}</div><div class="lvd-ia">${esc(b.a)}</div></div>`
+  return `<div class="lvd-item" role="button" tabindex="0" data-id="${esc(b.id)}" aria-label="${esc(b.t)}${b.a?", "+esc(b.a):""}${b.lv>=0?", "+LEVEL_TEXT[b.lv]:""}">${coverHTML(b)}<div class="lvd-it">${esc(b.t)}</div><div class="lvd-ia">${esc(b.a)}</div>${levelHTML(b.lv)}</div>`
 }
 /* the same cover as an image, for the book in My Library */
 async function coverImage(b,rtl){
@@ -8128,60 +8153,76 @@ async function open(){
   if(!S.lang){
     let saved=null;try{saved=localStorage.getItem(LS_LANG)}catch(e){}
     S.lang=S.idx.langs.some(l=>l.c===saved)?saved:"en";
-    try{const r=localStorage.getItem(LS_LV);const v=r==null?-1:+r;if(v>=0&&v<4)S.level=v}catch(e){}
   }
   $("lvd-total").textContent=S.idx.langs.reduce((n,l)=>n+l.count,0).toLocaleString("en")+" free books";
   $("lvd-langs").innerHTML=S.idx.langs.map(l=>`<button class="lvd-lang${l.c===S.lang?" on":""}" role="tab" aria-selected="${l.c===S.lang}" data-lang="${l.c}"${l.rtl?' dir="rtl"':""}>${esc(l.n)}</button>`).join("");
-  renderLevels();
   await render();
   const on=$("lvd-langs").querySelector(".on");if(on)on.scrollIntoView({inline:"center",block:"nearest"})
 }
-function renderLevels(){
-  const opts=[[-1,"All levels"]].concat(LEVEL_TEXT.map((t,i)=>[i,t]));
-  $("lvd-levels").innerHTML=opts.map(([v,t])=>`<button class="lvd-lv${S.level===v?" on":""}" data-lv="${v}" aria-pressed="${S.level===v}">${t}</button>`).join("")
+function curated(list){return list.slice(0,S.k[S.lang]||list.length)}
+function search(list){
+  const q=fold(S.q).trim();if(!q)return list;
+  const parts=q.split(/\s+/);return list.filter(b=>parts.every(p=>b.f.includes(p)))
 }
-function filtered(list){
-  let out=list;
-  if(S.level>=0)out=out.filter(b=>b.lv===S.level);
-  const q=fold(S.q).trim();
-  if(q){const parts=q.split(/\s+/);out=out.filter(b=>parts.every(p=>b.f.includes(p)))}
-  return out
+function genreName(g){return g===19?"More books":S.idx.genres[g]}
+function gridSection(title,items,note){
+  const L=langInfo(S.lang);
+  let h=`<section class="lvd-sec"><div class="lvd-sh"><h2>${esc(title)}</h2>${note?`<span>${esc(note)}</span>`:""}</div>`;
+  h+=`<div class="lvd-grid" id="lvd-grid"${L.rtl?' dir="rtl"':""}></div><div class="lvd-more" id="lvd-more"></div></section>`;
+  return h
+}
+function startGrid(items){
+  S.all=items;S.shown=0;more();
+  if(S.io)S.io.disconnect();
+  const m=$("lvd-more");if(!m)return;
+  S.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))more()},{root:$("lvd-scroll"),rootMargin:"600px"});
+  S.io.observe(m)
 }
 async function render(){
   const body=$("lvd-body");
-  body.innerHTML=`<div class="lvd-msg">Loading books…</div>`;
+  if(!S.data[S.lang])body.innerHTML=`<div class="lvd-msg">Loading books…</div>`;
   let list;
-  try{list=await loadLang(S.lang)}catch(e){body.innerHTML=`<div class="lvd-msg">These books could not be loaded. Try another language or reopen Levora.</div>`;return}
-  const L=langInfo(S.lang);
-  const items=filtered(list);
-  let html="";
-  if(!S.q){
-    const shelves=[];
-    const top=items.slice(0,18);
-    if(top.length>=6)shelves.push(["Most read",top]);
-    if(S.level<0){const easy=list.filter(b=>b.lv===0).slice(0,18);if(easy.length>=6)shelves.push(["Easier to start with",easy])}
-    const genres=S.idx.genres;
-    const counts={};items.forEach(b=>{counts[b.g]=(counts[b.g]||0)+1});
-    SHELF_GENRES.filter(g=>(counts[g]||0)>=8).slice(0,9).forEach(g=>{
-      shelves.push([genres[g],items.filter(b=>b.g===g).slice(0,18)])
-    });
-    html+=shelves.map(([t,bs])=>`<section class="lvd-sec"><div class="lvd-sh"><h2>${esc(t)}</h2></div><div class="lvd-shelf"${L.rtl?' dir="rtl"':""}>${bs.map(itemHTML).join("")}</div></section>`).join("");
+  try{list=await loadLang(S.lang)}catch(e){body.innerHTML=`<div class="lvd-msg">These books could not be loaded. Check your connection, then try again.</div>`;return}
+  const L=langInfo(S.lang),V=S.view;
+  if(S.io){S.io.disconnect();S.io=null}S.all=null;
+  /* search looks through every book in the language */
+  if(S.q.trim()){
+    const items=search(list);
+    body.innerHTML=items.length?gridSection(`${items.length.toLocaleString("en")} ${items.length===1?"book":"books"} found`,items)
+      :`<div class="lvd-empty">No ${esc(L.n)} books match “${esc(S.q.trim())}”. Check the spelling, or try the author’s last name.</div>`;
+    if(items.length)startGrid(items);return
   }
-  const head=S.q?`${items.length.toLocaleString("en")} ${items.length===1?"book":"books"} found`:(S.level>=0?LEVEL_TEXT[S.level]+" books":"All books");
-  html+=`<section class="lvd-sec"><div class="lvd-sh"><h2>${esc(head)}</h2>${S.q?"":`<span>${items.length.toLocaleString("en")}</span>`}</div>`;
-  if(!items.length)html+=`<div class="lvd-empty">No ${esc(L.n)} books match this. Try fewer words, or another level.</div>`;
-  html+=`<div class="lvd-grid" id="lvd-grid"${L.rtl?' dir="rtl"':""}></div><div class="lvd-more" id="lvd-more"></div></section>`;
-  body.innerHTML=html;
-  S.all=items;S.shown=0;more();
-  if(S.io)S.io.disconnect();
-  S.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))more()},{root:$("lvd-scroll"),rootMargin:"600px"});
-  S.io.observe($("lvd-more"))
+  const cur=curated(list);
+  if(V.k==="home"){
+    const counts={};cur.forEach(b=>{counts[b.g]=(counts[b.g]||0)+1});
+    const gs=GENRE_ORDER.filter(g=>(counts[g]||0)>=4);
+    body.innerHTML=`<div class="lvd-kinds"${L.rtl?' dir="ltr"':""}>`+gs.map(g=>`<button class="lvd-kind${LIGHT[g]?" lt":""}" data-genre="${g}" style="--c:${COLORS[g]||COLORS[18]}"><span class="lvd-kn">${esc(genreName(g))}</span><span class="lvd-kc">${counts[g].toLocaleString("en")} ${counts[g]===1?"book":"books"}</span></button>`).join("")+`</div>`+
+      (cur.length<list.length?`<p class="lvd-foot">These are the best-known books in ${esc(L.n)}. Search to find any of the ${list.length.toLocaleString("en")}.</p>`:`<p class="lvd-foot">Search by title or author to find a book.</p>`);
+    return
+  }
+  const inG=cur.filter(b=>b.g===V.g);
+  const back=`<div class="lvd-crumb"><button class="lvd-back" data-up="1">‹ ${V.k==="genre"?"All kinds":esc(genreName(V.g))}</button></div>`;
+  if(V.k==="genre"){
+    const levels=[0,1,2,3].map(lv=>[lv,inG.filter(b=>b.lv===lv)]).filter(x=>x[1].length);
+    const none=inG.filter(b=>!(b.lv>=0));
+    let h=back+`<div class="lvd-gtitle"><h1>${esc(genreName(V.g))}</h1><span>${inG.length.toLocaleString("en")} books, from easier to harder</span></div>`;
+    h+=levels.map(([lv,bs])=>`<section class="lvd-sec"><div class="lvd-sh"><h2><span class="lvd-lvbar" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span>${LEVEL_TEXT[lv]}</h2>${bs.length>6?`<button class="lvd-all" data-level="${lv}">See all ${bs.length}</button>`:""}</div><div class="lvd-shelf"${L.rtl?' dir="rtl"':""}>${bs.slice(0,15).map(itemHTML).join("")}</div></section>`).join("");
+    if(none.length&&!levels.length){body.innerHTML=h+gridSection("Books",none);startGrid(none);return}
+    if(none.length)h+=`<section class="lvd-sec"><div class="lvd-sh"><h2>Not rated yet</h2></div><div class="lvd-shelf"${L.rtl?' dir="rtl"':""}>${none.slice(0,15).map(itemHTML).join("")}</div></section>`;
+    body.innerHTML=h;return
+  }
+  /* one kind at one level */
+  const items=inG.filter(b=>b.lv===V.lv);
+  body.innerHTML=back+`<div class="lvd-gtitle"><h1>${esc(genreName(V.g))}</h1><span>${LEVEL_TEXT[V.lv]}, ${items.length.toLocaleString("en")} books</span></div>`+gridSection("",items);
+  startGrid(items)
 }
 function more(){
   const g=$("lvd-grid");if(!g||!S.all||S.shown>=S.all.length)return;
   const next=S.all.slice(S.shown,S.shown+45);S.shown+=next.length;
   g.insertAdjacentHTML("beforeend",next.map(itemHTML).join(""))
 }
+function nav(v){S.view=v;render();const sc=$("lvd-scroll");if(sc)sc.scrollTop=0}
+function up(){const V=S.view;if(V.k==="level")nav({k:"genre",g:V.g});else if(V.k==="genre")nav({k:"home"});else return false;return true}
 let _qT=null;
 window.lvdSearch=function(v){clearTimeout(_qT);_qT=setTimeout(()=>{S.q=v||"";render();$("lvd-scroll").scrollTop=0},220)};
 
@@ -8314,9 +8355,12 @@ document.addEventListener("click",e=>{
   const lang=e.target.closest(".lvd-lang");
   if(lang){S.lang=lang.dataset.lang;try{localStorage.setItem(LS_LANG,S.lang)}catch(x){}
     document.querySelectorAll(".lvd-lang").forEach(x=>{const on=x===lang;x.classList.toggle("on",on);x.setAttribute("aria-selected",on)});
-    $("lvd-scroll").scrollTop=0;render();return}
-  const lv=e.target.closest(".lvd-lv");
-  if(lv){const v=+lv.dataset.lv;S.level=S.level===v?-1:v;try{localStorage.setItem(LS_LV,S.level)}catch(x){}renderLevels();render();return}
+    S.view={k:"home"};$("lvd-scroll").scrollTop=0;render();return}
+  const kind=e.target.closest(".lvd-kind");
+  if(kind){nav({k:"genre",g:+kind.dataset.genre});return}
+  const all=e.target.closest(".lvd-all");
+  if(all){nav({k:"level",g:S.view.g,lv:+all.dataset.level});return}
+  if(e.target.closest(".lvd-back")){up();return}
   const it=e.target.closest(".lvd-item");
   if(it&&it.closest("#sDisc")){openSheet(it.dataset.id);return}
   const pb=e.target.closest("#lvd-sheet .lvd-btn");
@@ -8340,6 +8384,12 @@ window.go=function(id){
 /* the books from Discover keep their language for translation */
 const _src=window.lvTransSrc;
 window.lvTransSrc=function(q){const b=G.curBook;if(b&&b.lib&&b.lib.lang)return b.lib.lang==="zh"?"zh-CN":b.lib.lang;return _src?_src(q):"en"};
+const _back=window.lvBack;
+window.lvBack=function(){
+  const d=$("sDisc");const shown=d&&!d.classList.contains("off-r")&&!d.classList.contains("off-l");
+  if(shown&&!document.querySelector(".sh-wrap.on")&&!S.q.trim()&&up())return true;
+  return _back?_back():false
+};
 window.lvDiscover={open,state:S};
 })();
 </script>
