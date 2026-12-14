@@ -612,6 +612,23 @@ html.kb-open .fab-scan{visibility:hidden}
 .lvd-il{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--t3);margin-top:4px}
 .lvd-lvbar.sm{margin:0;gap:2px}.lvd-lvbar.sm i{width:7px;height:3px}
 
+/* motion: one entrance per view, and the kind's colour opening into its page */
+@keyframes lvdRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes lvdPlace{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes lvdPlaceR{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+@keyframes lvdFade{from{opacity:0}to{opacity:1}}
+.lvd-anim .lvd-kind{animation:lvdRise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*38ms)}
+.lvd-anim .lvd-gtitle,.lvd-anim .lvd-crumb{animation:lvdFade .45s ease both}
+.lvd-anim .lvd-sh{animation:lvdFade .4s ease both;animation-delay:calc(var(--r,0)*90ms)}
+.lvd-anim .lvd-shelf .lvd-item{animation:lvdPlace .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms + var(--r,0)*90ms + 60ms)}
+.lvd-anim .lvd-shelf[dir=rtl] .lvd-item{animation-name:lvdPlaceR}
+.lvd-anim .lvd-grid .lvd-item{animation:lvdRise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
+.lvd-anim .lvd-foot{animation:lvdFade .6s ease .35s both}
+.lvd-wash{position:absolute;z-index:40;pointer-events:none;border-radius:4px 9px 9px 4px;transition:left .3s cubic-bezier(.3,.6,.2,1),top .3s cubic-bezier(.3,.6,.2,1),width .3s cubic-bezier(.3,.6,.2,1),height .3s cubic-bezier(.3,.6,.2,1),border-radius .3s ease,opacity .42s ease}
+.lvd-wash.out{opacity:0}
+#lvd-sheet.on .lvd-cov.big{animation:lvdRise .45s cubic-bezier(.2,.7,.2,1) .08s both}
+@media (prefers-reduced-motion:reduce){.lvd-anim *,.lvd-anim .lvd-item,#lvd-sheet .lvd-cov.big{animation:none!important}.lvd-wash{transition:none}}
+
 /* the covers: one house style, cloth colour by kind of book */
 .lvd-cov{--ink:#f3ebdb;position:relative;aspect-ratio:2/3;border-radius:2px 6px 6px 2px;background:var(--c);color:var(--ink);overflow:hidden;box-shadow:0 1px 1px rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.22);transition:transform .15s var(--ease);display:flex;flex-direction:column;align-items:center;text-align:center}
 .lvd-cov::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.26) 0,rgba(0,0,0,.08) 5%,rgba(255,255,255,.07) 7%,transparent 12%);pointer-events:none}
@@ -8115,8 +8132,9 @@ function levelHTML(lv){
   if(!(lv>=0))return"";
   return `<div class="lvd-il"><span class="lvd-lvbar sm" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span>${LEVEL_TEXT[lv]}</div>`
 }
-function itemHTML(b){
-  return `<div class="lvd-item" role="button" tabindex="0" data-id="${esc(b.id)}" aria-label="${esc(b.t)}${b.a?", "+esc(b.a):""}${b.lv>=0?", "+LEVEL_TEXT[b.lv]:""}">${coverHTML(b)}<div class="lvd-it">${esc(b.t)}</div><div class="lvd-ia">${esc(b.a)}</div>${levelHTML(b.lv)}</div>`
+function itemHTML(b,i,r){
+  const st=i!=null?` style="--i:${Math.min(i,10)};--r:${r||0}"`:"";
+  return `<div class="lvd-item"${st} role="button" tabindex="0" data-id="${esc(b.id)}" aria-label="${esc(b.t)}${b.a?", "+esc(b.a):""}${b.lv>=0?", "+LEVEL_TEXT[b.lv]:""}">${coverHTML(b)}<div class="lvd-it">${esc(b.t)}</div><div class="lvd-ia">${esc(b.a)}</div>${levelHTML(b.lv)}</div>`
 }
 /* the same cover as an image, for the book in My Library */
 async function coverImage(b,rtl){
@@ -8180,6 +8198,7 @@ function startGrid(items){
 }
 async function render(){
   const body=$("lvd-body");
+  body.classList.remove("lvd-anim");if(!S.q.trim()){void body.offsetWidth;body.classList.add("lvd-anim")}
   if(!S.data[S.lang])body.innerHTML=`<div class="lvd-msg">Loading books…</div>`;
   let list;
   try{list=await loadLang(S.lang)}catch(e){body.innerHTML=`<div class="lvd-msg">These books could not be loaded. Check your connection, then try again.</div>`;return}
@@ -8196,7 +8215,7 @@ async function render(){
   if(V.k==="home"){
     const counts={};cur.forEach(b=>{counts[b.g]=(counts[b.g]||0)+1});
     const gs=GENRE_ORDER.filter(g=>(counts[g]||0)>=4);
-    body.innerHTML=`<div class="lvd-kinds"${L.rtl?' dir="ltr"':""}>`+gs.map(g=>`<button class="lvd-kind${LIGHT[g]?" lt":""}" data-genre="${g}" style="--c:${COLORS[g]||COLORS[18]}"><span class="lvd-kn">${esc(genreName(g))}</span><span class="lvd-kc">${counts[g].toLocaleString("en")} ${counts[g]===1?"book":"books"}</span></button>`).join("")+`</div>`+
+    body.innerHTML=`<div class="lvd-kinds"${L.rtl?' dir="ltr"':""}>`+gs.map((g,i)=>`<button class="lvd-kind${LIGHT[g]?" lt":""}" data-genre="${g}" style="--c:${COLORS[g]||COLORS[18]};--i:${i}"><span class="lvd-kn">${esc(genreName(g))}</span><span class="lvd-kc">${counts[g].toLocaleString("en")} ${counts[g]===1?"book":"books"}</span></button>`).join("")+`</div>`+
       (cur.length<list.length?`<p class="lvd-foot">These are the best-known books in ${esc(L.n)}. Search to find any of the ${list.length.toLocaleString("en")}.</p>`:`<p class="lvd-foot">Search by title or author to find a book.</p>`);
     return
   }
@@ -8206,9 +8225,9 @@ async function render(){
     const levels=[0,1,2,3].map(lv=>[lv,inG.filter(b=>b.lv===lv)]).filter(x=>x[1].length);
     const none=inG.filter(b=>!(b.lv>=0));
     let h=back+`<div class="lvd-gtitle"><h1>${esc(genreName(V.g))}</h1><span>${inG.length.toLocaleString("en")} books, from easier to harder</span></div>`;
-    h+=levels.map(([lv,bs])=>`<section class="lvd-sec"><div class="lvd-sh"><h2><span class="lvd-lvbar" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span>${LEVEL_TEXT[lv]}</h2>${bs.length>6?`<button class="lvd-all" data-level="${lv}">See all ${bs.length}</button>`:""}</div><div class="lvd-shelf"${L.rtl?' dir="rtl"':""}>${bs.slice(0,15).map(itemHTML).join("")}</div></section>`).join("");
+    h+=levels.map(([lv,bs],r)=>`<section class="lvd-sec"><div class="lvd-sh"><h2><span class="lvd-lvbar" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span>${LEVEL_TEXT[lv]}</h2>${bs.length>6?`<button class="lvd-all" data-level="${lv}">See all ${bs.length}</button>`:""}</div><div class="lvd-shelf"${L.rtl?' dir="rtl"':""}>${bs.slice(0,15).map((b,i)=>itemHTML(b,i,r)).join("")}</div></section>`).join("");
     if(none.length&&!levels.length){body.innerHTML=h+gridSection("Books",none);startGrid(none);return}
-    if(none.length)h+=`<section class="lvd-sec"><div class="lvd-sh"><h2>Not rated yet</h2></div><div class="lvd-shelf"${L.rtl?' dir="rtl"':""}>${none.slice(0,15).map(itemHTML).join("")}</div></section>`;
+    if(none.length)h+=`<section class="lvd-sec"><div class="lvd-sh"><h2>Not rated yet</h2></div><div class="lvd-shelf"${L.rtl?' dir="rtl"':""}>${none.slice(0,15).map((b,i)=>itemHTML(b,i,levels.length)).join("")}</div></section>`;
     body.innerHTML=h;return
   }
   /* one kind at one level */
@@ -8219,7 +8238,22 @@ async function render(){
 function more(){
   const g=$("lvd-grid");if(!g||!S.all||S.shown>=S.all.length)return;
   const next=S.all.slice(S.shown,S.shown+45);S.shown+=next.length;
-  g.insertAdjacentHTML("beforeend",next.map(itemHTML).join(""))
+  const first=S.shown-next.length;
+  g.insertAdjacentHTML("beforeend",next.map((b,i)=>itemHTML(b,first===0?i:null)).join(""))
+}
+const calm=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function openKind(el){
+  const g=+el.dataset.genre;
+  const host=$("sDisc"),sc=$("lvd-scroll");
+  if(calm()||!host||!sc){nav({k:"genre",g});return}
+  const a=el.getBoundingClientRect(),h=host.getBoundingClientRect(),t=sc.getBoundingClientRect();
+  const w=document.createElement("div");w.className="lvd-wash";w.style.background=getComputedStyle(el).backgroundColor;
+  Object.assign(w.style,{left:a.left-h.left+"px",top:a.top-h.top+"px",width:a.width+"px",height:a.height+"px"});
+  host.appendChild(w);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    Object.assign(w.style,{left:"0px",top:t.top-h.top+"px",width:h.width+"px",height:Math.min(t.height,180)+"px",borderRadius:"0px"});
+  }));
+  setTimeout(()=>{nav({k:"genre",g});w.classList.add("out");setTimeout(()=>w.remove(),420)},290)
 }
 function nav(v){S.view=v;render();const sc=$("lvd-scroll");if(sc)sc.scrollTop=0}
 function up(){const V=S.view;if(V.k==="level")nav({k:"genre",g:V.g});else if(V.k==="genre")nav({k:"home"});else return false;return true}
@@ -8357,7 +8391,7 @@ document.addEventListener("click",e=>{
     document.querySelectorAll(".lvd-lang").forEach(x=>{const on=x===lang;x.classList.toggle("on",on);x.setAttribute("aria-selected",on)});
     S.view={k:"home"};$("lvd-scroll").scrollTop=0;render();return}
   const kind=e.target.closest(".lvd-kind");
-  if(kind){nav({k:"genre",g:+kind.dataset.genre});return}
+  if(kind){openKind(kind);return}
   const all=e.target.closest(".lvd-all");
   if(all){nav({k:"level",g:S.view.g,lv:+all.dataset.level});return}
   if(e.target.closest(".lvd-back")){up();return}
