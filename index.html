@@ -651,6 +651,12 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 .lvc-sp{isolation:isolate}
 .lvc-spn.lvc-thin span{display:none}.lvc-spn.lvc-thin::before,.lvc-spn.lvc-thin::after{display:none}
 </style>
+<style id="lvs-css">#pdf-wrap .lvs-more{display:none;align-items:center;justify-content:center;gap:12px;flex-shrink:0;align-self:center;width:calc(100% - 32px);max-width:560px;height:76px;margin:18px auto 34px;border-radius:18px;cursor:pointer;
+  border:1.5px dashed color-mix(in srgb,var(--rsteel,var(--steel)) 55%,transparent);color:var(--rtext,var(--t1));background:color-mix(in srgb,var(--rsteel,var(--steel)) 7%,transparent);-webkit-tap-highlight-color:transparent}
+#pdf-wrap .pw.cur+.lvs-more{display:flex}
+#pdf-wrap .lvs-more:active{background:color-mix(in srgb,var(--rsteel,var(--steel)) 16%,transparent)}
+.lvs-plus{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--rsteel,var(--steel));color:var(--rbg,#fff)}
+.lvs-t{font:500 15px var(--ui);letter-spacing:.01em}</style>
 </head>
 <body>
 <div id="app" data-reader-theme="paper">
@@ -8408,16 +8414,25 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     return out
   }
+  /* null: no phone scanner here. {cancelled:true}: closed without pages. {pages:[...]}: the pages, ready to store */
+  async function phoneScanRaw(limit,onPages){
+    if(noScanner)return null;
+    var res;
+    try{res=await P.scan({limit:Math.max(1,limit||40),gallery:true})}
+    catch(e){console.warn("phone scanner unavailable",e);noScanner=true;return null}
+    if(!res||!res.pages||!res.pages.length)return {cancelled:true};
+    if(onPages)try{onPages(res.pages.length)}catch(e){}
+    return {pages:await pagesFrom(res)}
+  }
+  window.lvPhoneScanPages=phoneScanRaw;
   /* true: handled here (pages added and the book opened, or the scan was cancelled). false: use Levora's own camera flow */
   async function phoneScan(){
     if(noScanner||SC.busy)return false;
-    var left=Math.max(1,40-SC.pages.length),res;
-    try{res=await P.scan({limit:left,gallery:true})}
-    catch(e){console.warn("phone scanner unavailable",e);noScanner=true;return false}
-    if(!res||!res.pages||!res.pages.length)return true;            // closed without pages
+    var r=await phoneScanRaw(Math.max(1,40-SC.pages.length),function(n){scnBusy(true,"Preparing "+n+(n===1?" page…":" pages…"))});
+    if(r===null){scnBusy(false);return false}
+    if(r.cancelled)return true;                                     // closed without pages
     try{
-      scnBusy(true,"Preparing "+res.pages.length+(res.pages.length===1?" page…":" pages…"));
-      var pages=await pagesFrom(res);
+      var pages=r.pages;
       scnBusy(false);
       if(!pages.length){toast("Could not read the scanned pages. Try again");return true}
       pages.forEach(function(p){SC.pages.push(p)});
@@ -8463,6 +8478,113 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     };
     submitUpload=wrapped;window.submitUpload=wrapped;
   }
+})();
+
+/* ===== Add pages to a scan: a "+" after its last page opens the scanner, and the new pages join the same note ===== */
+(function(){
+  var PLUS='<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3.5v11M3.5 9h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  function scanOpen(){return !!(G.curBook&&G.pdf&&window.lvIsScan&&lvIsScan(G.curBook))}
+  function place(){
+    var w=document.getElementById("pdf-wrap");if(!w)return;
+    var el=w.querySelector(".lvs-more");
+    if(!scanOpen()||!w.querySelector(".pw")){if(el)el.remove();return}
+    if(!el){el=document.createElement("div");el.className="lvs-more";el.setAttribute("role","button");el.setAttribute("aria-label","Add pages to this scan");
+      el.innerHTML='<span class="lvs-plus">'+PLUS+'</span><span class="lvs-t">Add pages</span>';
+      el.addEventListener("click",function(e){e.stopPropagation();lvScanMore()})}
+    if(w.lastElementChild!==el)w.appendChild(el);
+  }
+  function watch(){
+    var w=document.getElementById("pdf-wrap");if(!w||w._lvsWatch)return;w._lvsWatch=1;
+    new MutationObserver(function(){place()}).observe(w,{childList:true});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",watch);else watch();
+
+  /* the JPEG pages of a scan Levora built (imagesToPDFBytes), in page order */
+  function jpegsOf(u8){
+    function bytes(t){var a=new Uint8Array(t.length);for(var i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a}
+    function find(p,from){var f=p[0],n=u8.length-p.length;for(var k=from;k<=n;k++){if(u8[k]!==f)continue;var m=1;while(m<p.length&&u8[k+m]===p[m])m++;if(m===p.length)return k}return -1}
+    function ascii(a,b){var s="";for(var k=a;k<b;k++)s+=String.fromCharCode(u8[k]);return s}
+    var IMG=bytes("/Subtype /Image"),ST=bytes("stream\n"),out=[],i=0;
+    while((i=find(IMG,i))>=0){
+      var e=find(ST,i);if(e<0||e-i>400)return null;
+      var d=ascii(i,e),W=+((/\/Width (\d+)/.exec(d)||[])[1]),H=+((/\/Height (\d+)/.exec(d)||[])[1]),L=+((/\/Length (\d+)/.exec(d)||[])[1]);
+      if(!/DCTDecode/.test(d)||!W||!H||!L)return null;
+      var st=e+ST.length;out.push({bytes:u8.slice(st,st+L),width:W,height:H});i=st+L;
+    }
+    return out
+  }
+  async function pagesNow(book){
+    var src=await dbGetBookSource(book.id);if(!src)throw new Error("book file missing");
+    var u8=new Uint8Array(src instanceof Blob?await src.arrayBuffer():src);
+    var imgs=jpegsOf(u8);
+    if(imgs&&G.pdf&&imgs.length===G.pdf.numPages)return imgs;
+    var out=[];                                                       // not a Levora scan file: draw its pages instead
+    for(var n=1;n<=G.pdf.numPages;n++){
+      var c=await scnRenderPageForOCR(await G.pdf.getPage(n)),b=await scnToBlob(c,"image/jpeg",.88);
+      out.push({bytes:new Uint8Array(await b.arrayBuffer()),width:c.width,height:c.height});scnFree(c)
+    }
+    return out
+  }
+  async function readNew(book,pages,n0,lang){
+    var free=(G.pro&&G.pro.active)?Infinity:Math.max(0,OCR_FREE_LIMIT-getOcrUsed()),N=Math.min(pages.length,free);
+    for(var k=0;k<N;k++){
+      var n=n0+k+1,p=pages[k];
+      while(_lvOcrBusy)await new Promise(function(r){setTimeout(r,300)});
+      if(book.ocrData&&book.ocrData[n])continue;                       // the reader already read it
+      _lvOcrBusy=true;var flat=null;
+      try{
+        var res=p.npath&&window.lvNativeOcr?await window.lvNativeOcr({path:p.npath},lang):null;
+        if(!res){var cv=await scnBlobToCanvas(p.out);flat=cv;if(p.filter!=="clean"&&p.filter!=="bw"){flat=await scnEnhance(cv,"clean");scnFree(cv)}res=await lvScanOcrWithin(scnOcrCanvas(flat,lang),150000)}
+        if(!book.ocrData)book.ocrData={};book.ocrData[n]=res;incOcrUsed();dbSaveBook(book).catch(function(){});lvScanOcrShow(book,n,res)
+      }catch(e){console.error("added pages: text",e);try{lvOcrFailNote()}catch(_){}break}
+      finally{if(flat)scnFree(flat);_lvOcrBusy=false}
+    }
+    try{scnScheduleRelease(20000)}catch(e){}
+    if(pages.length>N)showProLimitPrompt("You've used your "+OCR_FREE_LIMIT+" free page scans. Your new pages were kept as images. Upgrade to Pro to read their text.");
+  }
+  /* add the pages to the end of the book's file and open the first new page */
+  async function append(book,pages,lang){
+    var old=await pagesNow(book),n0=old.length,imgs=old.slice();
+    for(var i=0;i<pages.length;i++)imgs.push({bytes:new Uint8Array(await pages[i].out.arrayBuffer()),width:pages[i].w,height:pages[i].h});
+    var file=new File([imagesToPDFBytes(imgs)],"scanned-pages.pdf",{type:"application/pdf"});
+    book.scan=1;book.lastPage=n0+1;if(!book.ocrLang)book.ocrLang=lang;
+    await lvStoreFile(book,file);book.data=null;await dbSaveBook(book);
+    if(G.curBook===book){try{if(G.pdf)G.pdf.destroy()}catch(e){}G.pdf=null;await openBook(book)}
+    toast(pages.length+(pages.length===1?" page added":" pages added"),2400);
+    readNew(book,pages,n0,lang);
+  }
+  window.lvScanAppend=append;
+
+  var busy=false;
+  window.lvScanMore=async function(){
+    var book=G.curBook;if(!book||busy)return;busy=true;
+    var lang=book.ocrLang||scnSavedLang();
+    try{
+      if(window.lvPhoneScanPages){
+        var r=await window.lvPhoneScanPages(40,function(n){toast("Adding "+n+(n===1?" page…":" pages…"),4000)});
+        if(r&&r.cancelled)return;
+        if(r&&r.pages&&r.pages.length){await append(book,r.pages,lang);return}
+        if(r&&r.pages)return;
+      }
+      /* Levora's own scanner: its Done adds the pages to this book instead of making a new one */
+      openScanner();SC.appendTo=book;
+      try{var sel=document.getElementById("scn-lang");if(sel){sel.value=lang;SC.lang=lang}}catch(e){}
+      try{document.getElementById("scn-title").textContent="Add pages"}catch(e){}
+    }catch(e){console.error("add pages",e);toast("Could not add the pages. Try again")}
+    finally{busy=false}
+  };
+  var baseFinish=window.scnFinish;
+  window.scnFinish=scnFinish=async function(){
+    var book=SC.appendTo;
+    if(!book)return baseFinish.apply(this,arguments);
+    if(SC.busy||!SC.pages.length||SC.mode!=="empty")return;
+    var pages=SC.pages.slice(),lang=SC.lang||book.ocrLang||"eng";
+    scnBusy(true,"Adding "+pages.length+(pages.length===1?" page…":" pages…"));
+    try{await append(book,pages,lang);SC.appendTo=null;scnBusy(false);scnClose(true)}
+    catch(e){console.error("add pages",e);scnBusy(false);toast("Could not add the pages. Try again")}
+  };
+  var baseClose=window.scnClose;
+  window.scnClose=scnClose=function(){var r=baseClose.apply(this,arguments);try{if(!document.getElementById("scn-modal").classList.contains("on"))SC.appendTo=null}catch(e){}return r};
 })();
 </script>
 </body>
