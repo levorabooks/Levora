@@ -8454,11 +8454,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     phoneScan().then(function(done){if(!done)basePick("cam")})
   };
   var baseQuick=window.lvQuickScan;
+  function ownQuick(){return (window.lvQuickScanWeb||baseQuick).apply(this,arguments)}   // Levora's own scanner, with camera and photos
   if(baseQuick)window.lvQuickScan=function(){
-    if(noScanner)return baseQuick.apply(this,arguments);
+    if(noScanner)return ownQuick();
     try{openScanner()}catch(e){return}
     phoneScan().then(function(done){
-      if(!done){try{scnClose(true)}catch(e){}baseQuick();return}
+      if(!done){try{scnClose(true)}catch(e){}ownQuick();return}
       try{if(!SC.pages.length)scnClose(true)}catch(e){}          // cancelled: back to the library
     })
   };
@@ -8614,6 +8615,52 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     return r
   };
   scnRenderTools=tools;window.scnRenderTools=tools;
+})();
+
+/* ===== Levora's own scanner: photos from the gallery as well as the camera, and a clear word while a page's text is being read ===== */
+(function(){
+  /* the scan button opens the scanner with both choices instead of jumping into the camera */
+  window.lvQuickScanWeb=function(){
+    try{openScanner()}catch(e){return}
+    SC.quick=true;
+    var m=document.getElementById("scn-modal");if(m)m.classList.add("quick");
+    warm();
+  };
+  if(!window.lvPhoneScanPages)window.lvQuickScan=window.lvQuickScanWeb;
+  /* after the first page: Next page, From photos, Done */
+  function addGalleryToQuickBar(){
+    var q=document.getElementById("scn-qbar");if(!q||q.querySelector(".lvs-gal"))return;
+    var b=document.createElement("div");b.className="scn-btn scn-btn-secondary lvs-gal";b.textContent="From photos";
+    b.addEventListener("click",function(){scnPick("gal")});
+    var first=q.querySelector(".scn-btn");if(first&&first.nextSibling)q.insertBefore(b,first.nextSibling);else q.appendChild(b);
+  }
+  /* on the website the text reader is downloaded the first time: start that while the pages are being taken */
+  function warm(){
+    try{if(window.lvNativeOcr||(G.pro&&!G.pro.active&&getOcrUsed()>=OCR_FREE_LIMIT))return;
+      var lang=(SC&&SC.lang)||scnSavedLang();
+      setTimeout(function(){if(_lvOcrBusy)return;scnGetWorker(lang).then(function(){scnScheduleRelease(120000)}).catch(function(){})},400)}catch(e){}
+  }
+  var baseOpen=window.openScanner;
+  window.openScanner=openScanner=function(){var r=baseOpen.apply(this,arguments);addGalleryToQuickBar();warm();return r};
+
+  /* a long press on a page whose text is not ready yet: say so, and read that page first */
+  var t=0,sx=0,sy=0;
+  function pageOf(el){var pw=el&&el.closest&&el.closest("#pdf-wrap .pw");return pw}
+  function hasText(pw){var tl=pw.querySelector(".textLayer");return !!(tl&&tl.textContent.trim().length>1)}
+  function hurry(n){try{_lvJobs.forEach(function(j){if(j.n===n&&!j.started)j.seen=1})}catch(e){}}
+  document.addEventListener("touchstart",function(e){
+    clearTimeout(t);var pw=pageOf(e.target);if(!pw||!G.pdf||e.touches.length!==1)return;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+    t=setTimeout(function(){
+      if(hasText(pw))return;
+      var n=parseInt(String(pw.id).replace(/\D/g,""),10)||G.page;
+      if(!(G.pro&&G.pro.active)&&getOcrUsed()>=OCR_FREE_LIMIT){toast("Today's "+OCR_FREE_LIMIT+" free page scans are used. This page's text is read tomorrow.",3800);return}
+      hurry(n);toast("Reading this page's text. Try again in a few seconds",2800);
+    },550);
+  },{passive:true});
+  document.addEventListener("touchmove",function(e){if(!t)return;var p=e.touches[0];if(Math.abs(p.clientX-sx)>10||Math.abs(p.clientY-sy)>10){clearTimeout(t);t=0}},{passive:true});
+  document.addEventListener("touchend",function(){clearTimeout(t);t=0},{passive:true});
+  document.addEventListener("touchcancel",function(){clearTimeout(t);t=0},{passive:true});
 })();
 </script>
 </body>
