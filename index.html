@@ -8509,7 +8509,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     if(!b){b=document.createElement("button");b.className="lvs-foot";b.type="button";b.setAttribute("aria-label","Add pages to this scan");
       b.innerHTML=PLUS+'<span>Add pages</span>';
       b.addEventListener("click",function(e){e.stopPropagation();lvScanMore()});f.appendChild(b)}
-    var on=scanOpen()&&G.page>=G.total&&G.total>0;           // page flip and scroll alike: on the last page
+    var on=scanOpen()&&G.total>0;                            // always there in a scan, in page flip and scroll alike
     f.classList.toggle("lvs-foot-on",on);
   }
   window.lvScanFoot=foot;
