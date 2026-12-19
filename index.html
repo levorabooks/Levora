@@ -657,6 +657,7 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 #pdf-wrap .lvs-more:active{background:color-mix(in srgb,var(--rsteel,var(--steel)) 16%,transparent)}
 .lvs-plus{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--rsteel,var(--steel));color:var(--rbg,#fff)}
 .lvs-t{font:500 15px var(--ui);letter-spacing:.01em}</style>
+<style id="lvl-css">#rhdr,#rfoot,#pdf-wrap .pw{-webkit-user-select:none;user-select:none}</style>
 </head>
 <body>
 <div id="app" data-reader-theme="paper">
@@ -1226,7 +1227,7 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 
     <div class="pro-features">
       <div class="pro-feat"><span class="pro-feat-check">✓</span><div><b>Unlimited dubbing</b><span>Free: 5 narrations a day</span></div></div>
-      <div class="pro-feat"><span class="pro-feat-check">✓</span><div><b>Unlimited page scans</b><span>Free: 3 scans in total</span></div></div>
+      <div class="pro-feat"><span class="pro-feat-check">✓</span><div><b>Unlimited page scans</b><span>Free: 10 page scans a day</span></div></div>
       <div class="pro-feat"><span class="pro-feat-check">✓</span><div><b>Unlimited translations</b><span>Free: 20 a day</span></div></div>
       <div class="pro-feat"><span class="pro-feat-check">✓</span><div><b>Unlimited vocabulary</b><span>Free: 20 saved words</span></div></div>
       <div class="pro-feat"><span class="pro-feat-check">✓</span><div><b>All 11 reading themes</b><span>Free: white, black and dark purple</span></div></div>
@@ -1714,7 +1715,7 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
     <div class="gd-sec" id="gd-pro">
       <div class="gd-t">Free and Pro</div>
       <ul>
-        <li id="gd-free">Free every day: 20 translations and 5 narrations. Free in total: 3 page scans and 20 saved words. Three themes are free.</li>
+        <li id="gd-free">Free every day: 20 translations, 5 narrations and 10 page scans. Free in total: 20 saved words. Three themes are free.</li>
         <li><b>Levora Pro</b> removes every limit and unlocks all themes and pages that match your theme. Your books stay on your phone either way, with no ads.</li>
       </ul>
     </div>
@@ -2147,7 +2148,7 @@ function checkLaunchOfferExpiry(){if(G.pro&&G.pro.active&&G.pro.source&&G.pro.so
    الحد يمنع فقط إضافة جديد يتجاوز السقف. نافذة واحدة موحّدة
    (sh-pro-limit) تُستخدَم لكل رسائل الترقية حتى تكون التجربة متّسقة */
 const TRANS_FREE_PER_DAY=PRELAUNCH?30:20;
-const OCR_FREE_LIMIT=PRELAUNCH?9:3;
+const OCR_FREE_LIMIT=10;                                  // pages whose text is read for free, each day
 const VOCAB_FREE_LIMIT=PRELAUNCH?60:20;
 const ALL_THEMES=["cream","dark","forest","night","paper","photo-dusk","photo-forest","photo-ocean","rose","sepia","slate"];
 const FREE_THEMES=PRELAUNCH?ALL_THEMES:["paper","night","photo-dusk"];
@@ -2177,8 +2178,13 @@ function showProLimitPrompt(message){const el=document.getElementById("pro-limit
 function getTransUsedToday(){let date=null,used=0;try{date=localStorage.getItem("bw_trans_date");used=parseInt(localStorage.getItem("bw_trans_used")||"0",10)||0}catch(e){}return date===todayStr()?used:0}
 function incTransUsedToday(){const used=getTransUsedToday()+1;try{localStorage.setItem("bw_trans_date",todayStr());localStorage.setItem("bw_trans_used",String(used))}catch(e){}return used}
 
-function getOcrUsed(){let n=0;try{n=parseInt(localStorage.getItem("bw_ocr_used")||"0",10)||0}catch(e){}return n}
-function incOcrUsed(){const n=getOcrUsed()+1;try{localStorage.setItem("bw_ocr_used",String(n))}catch(e){}return n}
+/* today's free page scans are used: say when the text comes, and offer Pro where it can be bought */
+function lvOcrDayNote(when){
+  var msg="You've used today's "+OCR_FREE_LIMIT+" free page scans. "+when;
+  if(PRELAUNCH)toast(msg,5600);else showProLimitPrompt(msg+" Pro reads every page now.");
+}
+function getOcrUsed(){let d=null,n=0;try{d=localStorage.getItem("bw_ocr_date");n=parseInt(localStorage.getItem("bw_ocr_used")||"0",10)||0}catch(e){}return d===todayStr()?n:0}
+function incOcrUsed(){const n=getOcrUsed()+1;try{localStorage.setItem("bw_ocr_date",todayStr());localStorage.setItem("bw_ocr_used",String(n))}catch(e){}return n}
 
 function getDubUsageToday(){let date=null,used=0;try{date=localStorage.getItem("bw_dub_cdate");used=parseInt(localStorage.getItem("bw_dub_count")||"0",10)||0}catch(e){}return date===todayStr()?used:0}
 function incDubUsage(){const used=getDubUsageToday()+1;try{localStorage.setItem("bw_dub_cdate",todayStr());localStorage.setItem("bw_dub_count",String(used))}catch(e){}return used}
@@ -3241,7 +3247,7 @@ async function scnFinish(){
   document.getElementById("uzone-sub").textContent="tap to change";
   checkAddReady();
   scnClose(true);
-  if(job.limited)showProLimitPrompt("You've used your "+OCR_FREE_LIMIT+" free page scans. Your extra pages were kept as images. Upgrade to Pro to read their text.");
+  if(job.limited)lvOcrDayNote("Your other pages are kept, and their text is read when you open them tomorrow.");
   else toast(job.toRead?"Scan ready. Its text is read in the background":"Scan ready",2600);
 }
 
@@ -4349,7 +4355,7 @@ try{
     var b=r.querySelector("b"),s=b&&b.nextElementSibling;if(!b||!s)return;
     var t=b.textContent;
     if(/dubbing/i.test(t))s.textContent="Free here: "+DUB_FREE_PER_DAY+" narrations a day";
-    else if(/scans/i.test(t))s.textContent="Free here: "+OCR_FREE_LIMIT+" scans in total";
+    else if(/scans/i.test(t))s.textContent="Free here: "+OCR_FREE_LIMIT+" page scans a day";
     else if(/translations/i.test(t))s.textContent="Free here: "+TRANS_FREE_PER_DAY+" a day";
     else if(/vocabulary/i.test(t))s.textContent="Free here: "+VOCAB_FREE_LIMIT+" saved words";
     else if(/themes/i.test(t))r.style.display="none"
@@ -5424,8 +5430,7 @@ function lvOcrTick(){
 }
 function lvOcrLimitNotice(){
   if(G._ocrLimitPromptShown)return;G._ocrLimitPromptShown=true;
-  if(PRELAUNCH)toast("Page scan limit reached in this early version. Pages still show, only text selection is off for new scanned pages.",5200);
-  else showProLimitPrompt("You've used your "+OCR_FREE_LIMIT+" free page scans. Upgrade to Pro to keep scanning photographed pages.")
+  lvOcrDayNote("This page's text is read when you open it tomorrow.")
 }
 async function lvOcrRun(job){
   job.started=true;_lvOcrBusy=true;var book=job.book;
@@ -8028,7 +8033,7 @@ window.lvOpenGuide=function(){
     const f=$("gd-free");
     if(f&&typeof TRANS_FREE_PER_DAY!=="undefined"){
       const all=typeof ALL_THEMES!=="undefined"?ALL_THEMES.length:11,nf=typeof FREE_THEMES!=="undefined"?FREE_THEMES.length:3;
-      f.textContent="Free every day: "+TRANS_FREE_PER_DAY+" translations and "+DUB_FREE_PER_DAY+" narrations. Free in total: "+OCR_FREE_LIMIT+" page scans and "+VOCAB_FREE_LIMIT+" saved words. "+(nf>=all?"All themes are free.":nf+" themes are free.")
+      f.textContent="Free every day: "+TRANS_FREE_PER_DAY+" translations, "+DUB_FREE_PER_DAY+" narrations and "+OCR_FREE_LIMIT+" page scans. Free in total: "+VOCAB_FREE_LIMIT+" saved words. "+(nf>=all?"All themes are free.":nf+" themes are free.")
     }
   }catch(e){}
   go("sGuide");const sc=document.querySelector("#sGuide .set-scr");if(sc)sc.scrollTop=0
@@ -8540,7 +8545,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       finally{if(flat)scnFree(flat);_lvOcrBusy=false}
     }
     try{scnScheduleRelease(20000)}catch(e){}
-    if(pages.length>N)showProLimitPrompt("You've used your "+OCR_FREE_LIMIT+" free page scans. Your new pages were kept as images. Upgrade to Pro to read their text.");
+    if(pages.length>N)lvOcrDayNote("Your other new pages are kept, and their text is read when you open them tomorrow.");
   }
   /* add the pages to the end of the book's file and open the first new page */
   async function append(book,pages,lang){
