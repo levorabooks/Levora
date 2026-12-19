@@ -583,12 +583,12 @@ html.kb-open .fab-scan{visibility:hidden}
 .lvc-selmode .lvc-shelf{opacity:.45}
 body.lvc-selecting #bgrd{padding-bottom:90px}
 body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*="fab-"]{visibility:hidden}
-#lvc-bar{position:absolute;left:12px;right:12px;bottom:calc(58px + max(18px,var(--safe-bottom)) + 10px);z-index:40;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 6px;border-radius:16px;background:rgba(22,28,40,.97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:.5px solid rgba(255,255,255,.12);box-shadow:0 10px 28px rgba(0,0,0,.5);transform:translateY(160%);opacity:0;transition:transform .25s var(--ease),opacity .2s;pointer-events:none}
+#lvc-bar{position:absolute;left:12px;right:12px;bottom:calc(58px + max(18px,var(--safe-bottom)) + 10px);z-index:40;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 6px;border-radius:16px;background:color-mix(in srgb,var(--card) 95%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:.5px solid var(--brd);box-shadow:0 10px 28px rgba(0,0,0,.22);transform:translateY(160%);opacity:0;transition:transform .25s var(--ease),opacity .2s;pointer-events:none}
 #lvc-bar.on{transform:none;opacity:1;pointer-events:all}
-#lvc-bar .lvc-x{width:32px;height:32px;border-radius:50%;border:0;background:none;color:rgba(255,255,255,.7);font-size:20px;line-height:1;cursor:pointer}
-#lvc-cnt{flex:1;font-size:12.5px;color:rgba(255,255,255,.92)}
-#lvc-bar .lvc-btn{border:0;border-radius:10px;padding:8px 12px;font:500 12px var(--ui);cursor:pointer;background:var(--steel);color:#0d1b2e}
-#lvc-bar .lvc-btn.lvc-del{background:rgba(184,72,72,.18);color:#e58b8b}
+#lvc-bar .lvc-x{width:32px;height:32px;border-radius:50%;border:0;background:none;color:var(--t2);font-size:20px;line-height:1;cursor:pointer}
+#lvc-cnt{flex:1;min-width:0;font-size:12.5px;color:var(--t1);white-space:nowrap}
+#lvc-bar .lvc-btn{border:0;border-radius:10px;padding:8px 12px;font:500 12px var(--ui);cursor:pointer;background:var(--steel);color:#fff;white-space:nowrap}
+#lvc-bar .lvc-btn.lvc-del{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}#app[data-lv-dark="1"] #lvc-bar .lvc-btn.lvc-del{color:color-mix(in srgb,var(--danger) 60%,white)}#app[data-lv-dark="1"] #lvc-bar .lvc-btn:not(.lvc-del){color:var(--bg)}#lvc-bar .lvc-vw,#lvc-bar.lvc-inview .lvc-lib{display:none}#lvc-bar.lvc-inview .lvc-vw{display:inline-block}
 #lvc-bar .lvc-btn:disabled{opacity:.4;pointer-events:none}
 /* sheets */
 .lvc-list{display:flex;flex-direction:column;gap:2px;margin:6px 0 4px;max-height:46vh;overflow-y:auto}
@@ -602,7 +602,7 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 .lvc-in:focus{border-color:var(--steel)}
 .lvc-acts{display:flex;gap:8px;margin-top:4px}
 .lvc-act{flex:1;border:0;border-radius:12px;padding:12px;font:500 14px var(--ui);cursor:pointer;background:color-mix(in srgb,var(--steel) 14%,transparent);color:var(--rtext,var(--t1))}
-.lvc-act.lvc-pri{background:var(--steel);color:#0d1b2e}
+.lvc-act.lvc-pri{background:var(--steel);color:#fff}#app[data-lv-dark="1"] .lvc-act.lvc-pri{color:var(--bg)}
 .lvc-act.lvc-dng{background:var(--danger);color:#fff}
 .lvc-act:disabled{opacity:.4;pointer-events:none}
 .lvc-sub{font-size:13px;color:var(--t2);line-height:1.5;margin:2px 0 14px}
@@ -617,6 +617,9 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 .lvc-vempty{grid-column:1/-1;text-align:center;color:var(--t3);font-size:12.5px;line-height:1.6;padding:60px 24px}
 
 .lvc-sp{isolation:isolate}.lvc-sp.lvc-cv{background:#333}.lvc-sp.lvc-cv::before{content:'';position:absolute;inset:-10px;background:var(--cv) 0 50%/auto 320% no-repeat;filter:blur(6px) saturate(1.15);z-index:-2}.lvc-sp.lvc-cv::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.06) 45%,rgba(0,0,0,.38));z-index:-1}
+
+.lvc-vsel{border:0;background:color-mix(in srgb,var(--steel) 12%,transparent);color:var(--t1);font:600 12.5px var(--ui);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+#lvc-vgrid.lvc-selmode .bmenu-btn{display:none!important}
 </style>
 </head>
 <body>
@@ -8077,9 +8080,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   /* ---- selecting ---- */
   window.lvSelStart=function(id,thenAdd){closeMenus();G._sel=new Set(id?[String(id)]:[]);document.body.classList.add("lvc-selecting");renderLib();if(thenAdd)lvSelAdd()};
   window.lvSelEnd=function(){G._sel=null;document.body.classList.remove("lvc-selecting");renderLib()};
+  function curSel(){return G._vsel||G._sel||null}
   function bar(){
-    var b=$("lvc-bar");if(!b)return;var on=!!G._sel,n=on?G._sel.size:0;
-    b.classList.toggle("on",on);$("lvc-cnt").textContent=n+" selected";
+    var b=$("lvc-bar");if(!b)return;var s=curSel(),on=!!s,n=on?s.size:0;
+    b.classList.toggle("on",on);b.classList.toggle("lvc-inview",!!G._vsel);$("lvc-cnt").textContent=n+" selected";
     b.querySelectorAll(".lvc-btn").forEach(function(x){x.disabled=!n});
   }
   function onGridClick(ev){
@@ -8124,11 +8128,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
   /* ---- delete the selected books ---- */
   window.lvSelDel=function(){
-    if(!G._sel||!G._sel.size)return;var n=G._sel.size;
+    var s=curSel();if(!s||!s.size)return;var n=s.size;
     $("lvc-del-t").textContent="Delete "+n+(n===1?" book?":" books?");openSheet("lvc-sh-del");
   };
   window.lvSelDelGo=function(){
-    if(!G._sel)return;var ids=Array.from(G._sel);closeSheet("lvc-sh-del");G._sel=null;document.body.classList.remove("lvc-selecting");
+    var s=curSel();if(!s)return;var ids=Array.from(s);closeSheet("lvc-sh-del");G._sel=null;G._vsel=null;document.body.classList.remove("lvc-selecting");
     ids.forEach(function(id){try{delBook(id)}catch(x){}});renderLib();toast(ids.length+(ids.length===1?" book":" books")+" deleted");
   };
 
@@ -8153,9 +8157,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   function bookCard(b,cid){
     var cov=b.cover?'<img src="'+b.cover+'" alt="'+e(b.name)+'" decoding="async" style="width:100%;height:100%;object-fit:cover;position:absolute;top:0;left:0;border-radius:9px 9px 0 0;">':'<div class="cshim"></div><div class="lvg-orn"></div><div class="ctit">'+e(b.name)+'</div>';
     var cs=b.cover?"":"background:linear-gradient(145deg,"+b.pal[0]+" 0%,"+b.pal[1]+" 100%);";
-    return '<div class="bcard" onclick="openBook(G.bm[\''+b.id+'\'])" tabindex="0">'+
+    return '<div class="bcard" data-id="'+b.id+'" onclick="openBook(G.bm[\''+b.id+'\'])" tabindex="0">'+
       '<div class="bmenu-btn" onclick="event.stopPropagation();toggleCardMenu(\'v-'+b.id+'\',event)">'+DOTS+'</div>'+
       '<div class="bmenu-pop" id="bmenu-v-'+b.id+'">'+
+        '<div class="bmenu-item" onclick="event.stopPropagation();lvVSelStart(\''+b.id+'\')">Select</div>'+
         '<div class="bmenu-item" onclick="event.stopPropagation();lvColRemove(\''+cid+'\',\''+b.id+'\')">Remove from shelf</div>'+
         '<div class="bmenu-item" onclick="event.stopPropagation();changeCoverForBook(\''+b.id+'\')">Change Cover</div>'+
         '<div class="bmenu-item bmenu-danger" onclick="event.stopPropagation();lvConfirmDelete(\''+b.id+'\',this)">Delete</div>'+
@@ -8167,20 +8172,48 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   function renderView(){
     var c=col(G._colOpen);if(!c){lvCloseCol();return}
     var bs=books(c);$("lvc-vname").textContent=c.name;$("lvc-vcount").textContent=bs.length+(bs.length===1?" book":" books");
-    $("lvc-vgrid").innerHTML=bs.length?bs.map(function(b){return bookCard(b,c.id)}).join(""):'<div class="lvc-vempty">This shelf is empty.<br>In your library, tap ⋮ on a book, then Select or Add to shelf.</div>';
+    if(G._vsel&&!bs.length){G._vsel=null;document.body.classList.remove("lvc-selecting")}
+    var g=$("lvc-vgrid");g.innerHTML=bs.length?bs.map(function(b){return bookCard(b,c.id)}).join(""):'<div class="lvc-vempty">This shelf is empty.<br>In your library, tap ⋮ on a book, then Select or Add to shelf.</div>';
+    g.classList.toggle("lvc-selmode",!!G._vsel);
+    if(G._vsel)g.querySelectorAll(".bcard[data-id]").forEach(function(x){x.classList.toggle("lvc-on",G._vsel.has(x.dataset.id));x.insertAdjacentHTML("beforeend",'<div class="lvc-chk"></div>')});
+    var sb=$("lvc-vsel");if(sb){sb.style.visibility=bs.length?"":"hidden";sb.textContent=G._vsel?"Select all":"Select"}
+    bar();
+  }
+  /* ---- selecting inside an open shelf: take books off it ---- */
+  window.lvVSelStart=function(id){closeMenus();if(!G._colOpen)return;G._vsel=new Set(id?[String(id)]:[]);document.body.classList.add("lvc-selecting");renderView()};
+  window.lvVSelEnd=function(){G._vsel=null;document.body.classList.remove("lvc-selecting");if(G._colOpen)renderView();else bar()};
+  window.lvVSelHead=function(){
+    if(!G._vsel){lvVSelStart();return}
+    var c=col(G._colOpen);if(!c)return;var all=books(c).map(function(b){return String(b.id)});
+    G._vsel=G._vsel.size===all.length?new Set():new Set(all);renderView();
+  };
+  window.lvSelCancel=function(){if(G._vsel)lvVSelEnd();else lvSelEnd()};
+  window.lvVSelRemove=function(){
+    var c=col(G._colOpen);if(!c||!G._vsel||!G._vsel.size)return;var ids=Array.from(G._vsel);
+    c.ids=c.ids.filter(function(i){return ids.indexOf(String(i))<0});save();
+    G._vsel=null;document.body.classList.remove("lvc-selecting");renderLib();
+    toast(ids.length+(ids.length===1?" book is":" books are")+" back in your library");
+  };
+  function onViewClick(ev){
+    if(!G._vsel)return;var g=$("lvc-vgrid"),card=ev.target.closest(".bcard");if(!card||!g.contains(card))return;
+    ev.stopPropagation();ev.preventDefault();
+    var id=card.dataset.id;if(!id)return;
+    if(G._vsel.has(id))G._vsel.delete(id);else G._vsel.add(id);
+    card.classList.toggle("lvc-on",G._vsel.has(id));bar();
   }
   window.lvOpenCol=function(cid){if(G._sel)return;closeMenus();G._colOpen=cid;renderView();$("lvc-view").classList.add("on")};
-  window.lvCloseCol=function(){G._colOpen=null;var v=$("lvc-view");if(v)v.classList.remove("on")};
+  window.lvCloseCol=function(){if(G._vsel){G._vsel=null;document.body.classList.remove("lvc-selecting");bar()}G._colOpen=null;var v=$("lvc-view");if(v)v.classList.remove("on")};
   window.lvColRemove=function(cid,bid){closeMenus();var c=col(cid);if(!c)return;c.ids=c.ids.filter(function(i){return String(i)!==String(bid)});save();renderLib();toast("Back in your library")};
 
   /* ---- wiring ---- */
   function build(){
     var lib=$("sLib"),root=$("app");if(!lib||!root)return false;
     lib.insertAdjacentHTML("beforeend",
-      '<div id="lvc-bar"><button class="lvc-x" onclick="lvSelEnd()" aria-label="Cancel">×</button><span id="lvc-cnt">0 selected</span>'+
-      '<button class="lvc-btn" onclick="lvSelAdd()">Add to shelf</button><button class="lvc-btn lvc-del" onclick="lvSelDel()">Delete</button></div>'+
+      '<div id="lvc-bar"><button class="lvc-x" onclick="lvSelCancel()" aria-label="Cancel">×</button><span id="lvc-cnt">0 selected</span>'+
+      '<button class="lvc-btn lvc-lib" onclick="lvSelAdd()">Add to shelf</button><button class="lvc-btn lvc-vw" onclick="lvVSelRemove()">Remove from shelf</button><button class="lvc-btn lvc-del" onclick="lvSelDel()">Delete</button></div>'+
       '<div id="lvc-view"><div class="lvc-vh"><button class="lvc-back" onclick="lvCloseCol()" aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
       '<div class="lvc-vt"><div id="lvc-vname"></div><div id="lvc-vcount"></div></div>'+
+      '<button class="lvc-vsel" id="lvc-vsel" onclick="lvVSelHead()">Select</button>'+
       '<button class="lvc-back" onclick="lvColName(G._colOpen)" aria-label="Rename"><svg width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M4 14.5V16h1.5L14 7.5 12.5 6 4 14.5zM13.5 5l1.5 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>'+
       '<div class="bscr"><div class="bgrd" id="lvc-vgrid"></div></div></div>'+
       '<input type="file" id="lvc-fi" accept="image/*" style="display:none" onchange="lvColCoverChosen(this)">');
@@ -8192,7 +8225,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       '<div class="sh-wrap" id="lvc-sh-del"><div class="sh-ov" onclick="closeSheet(\'lvc-sh-del\')"></div><div class="sh-card"><div class="sh-handle"></div><div class="sh-title" id="lvc-del-t">Delete books?</div>'+
         '<div class="lvc-sub">They will be removed from this phone, with their notes and saved pages. This can\'t be undone.</div>'+
         '<div class="lvc-acts"><button class="lvc-act" onclick="closeSheet(\'lvc-sh-del\')">Cancel</button><button class="lvc-act lvc-dng" onclick="lvSelDelGo()">Delete</button></div></div></div>');
-    $("bgrd").addEventListener("click",onGridClick,true);
+    $("bgrd").addEventListener("click",onGridClick,true);$("lvc-vgrid").addEventListener("click",onViewClick,true);
     return true;
   }
   function init(){
@@ -8203,6 +8236,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       try{
         var sh=["lvc-sh-name","lvc-sh-del","lvc-sh-add"].filter(function(i){var x=$(i);return x&&x.classList.contains("on")})[0];
         if(sh){closeSheet(sh);return true}
+        if(G._vsel){lvVSelEnd();return true}
         if(G._sel){lvSelEnd();return true}
         if(G._colOpen&&$("sLib")&&!$("sLib").classList.contains("off-l")){lvCloseCol();return true}
       }catch(x){}
