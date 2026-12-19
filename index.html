@@ -655,8 +655,10 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
   border:1.5px dashed color-mix(in srgb,var(--rsteel,var(--steel)) 55%,transparent);color:var(--rtext,var(--t1));background:color-mix(in srgb,var(--rsteel,var(--steel)) 7%,transparent);-webkit-tap-highlight-color:transparent}
 /* scroll mode: after the last page */
 .rbody:not(.pg-mode) #pdf-wrap .lvs-more{display:flex}
-/* page flip mode: a floating button on the last page */
-.rbody.pg-mode #pdf-wrap .pw.cur+.lvs-more{display:flex;position:absolute;left:50%;bottom:76px;transform:translateX(-50%);width:auto;max-width:none;height:52px;margin:0;padding:0 22px 0 7px;border:none;border-radius:999px;z-index:6;background:color-mix(in srgb,var(--rbg,#fff) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 24px rgba(0,0,0,.28),0 0 0 1px color-mix(in srgb,var(--rsteel,var(--steel)) 28%,transparent)}
+/* page flip mode: the button sits in the bottom bar, never over the page */
+#rfoot .lvs-foot{display:none;align-items:center;gap:6px;flex-shrink:0;margin-left:10px;height:30px;padding:0 12px 0 6px;border:0;border-radius:999px;cursor:pointer;background:var(--rsteel,var(--steel));color:var(--rbg,#fff);font:600 12.5px var(--ui);-webkit-tap-highlight-color:transparent}
+#rfoot .lvs-foot svg{width:16px;height:16px}
+#rfoot.lvs-foot-on .lvs-foot{display:inline-flex}
 #pdf-wrap .lvs-more:active{background:color-mix(in srgb,var(--rsteel,var(--steel)) 16%,transparent)}
 .lvs-plus{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--rsteel,var(--steel));color:var(--rbg,#fff)}
 .lvs-t{font:500 15px var(--ui);letter-spacing:.01em}</style>
@@ -8502,9 +8504,22 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       el.addEventListener("click",function(e){e.stopPropagation();lvScanMore()})}
     if(w.lastElementChild!==el)w.appendChild(el);
   }
+  /* page flip mode: "Add pages" in the bottom bar on the last page */
+  function foot(){
+    var f=document.getElementById("rfoot"),rb=document.getElementById("rbody");if(!f)return;
+    var b=f.querySelector(".lvs-foot");
+    if(!b){b=document.createElement("button");b.className="lvs-foot";b.type="button";b.setAttribute("aria-label","Add pages to this scan");
+      b.innerHTML=PLUS+'<span>Add pages</span>';
+      b.addEventListener("click",function(e){e.stopPropagation();lvScanMore()});f.appendChild(b)}
+    var on=scanOpen()&&!!(rb&&rb.classList.contains("pg-mode"))&&G.page>=G.total&&G.total>0;
+    f.classList.toggle("lvs-foot-on",on);
+  }
+  window.lvScanFoot=foot;
   function watch(){
     var w=document.getElementById("pdf-wrap");if(!w||w._lvsWatch)return;w._lvsWatch=1;
-    new MutationObserver(function(){place()}).observe(w,{childList:true});
+    new MutationObserver(function(){place();foot()}).observe(w,{childList:true});
+    var pl=document.getElementById("rf-page");if(pl)new MutationObserver(foot).observe(pl,{childList:true,characterData:true,subtree:true});
+    var rb=document.getElementById("rbody");if(rb)new MutationObserver(foot).observe(rb,{attributes:true,attributeFilter:["class"]});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",watch);else watch();
 
