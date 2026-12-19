@@ -649,6 +649,7 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 .lvc-vsel{border:0;background:color-mix(in srgb,var(--steel) 12%,transparent);color:var(--t1);font:600 12.5px var(--ui);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #lvc-vgrid.lvc-selmode .bmenu-btn{display:none!important}
 .lvc-sp{isolation:isolate}
+.lvc-spn.lvc-thin span{display:none}.lvc-spn.lvc-thin::before,.lvc-spn.lvc-thin::after{display:none}
 </style>
 </head>
 <body>
@@ -8115,11 +8116,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     var bs=books(c),st=c.style||"row",h="";
     if(c.cover)h='<div class="lvc-banner"><img src="'+c.cover+'" alt=""></div>';
     else if(!bs.length)h='<div class="lvc-none">No books on this shelf yet</div>';
-    else if(st==="spines")h='<div class="lvc-line">'+bs.slice(0,24).map(function(b){return spine(b)}).join("")+'</div>';
+    else if(st==="spines")h='<div class="lvc-line">'+bs.map(function(b){return spine(b)}).join("")+'</div>';
     else if(st==="stack"){
-      var pile=bs.slice(0,Math.min(5,bs.length>6?4:bs.length)),rest=bs.slice(pile.length,pile.length+20);
+      var pile=bs.slice(0,Math.min(5,bs.length>6?4:bs.length)),rest=bs.slice(pile.length);
       h='<div class="lvc-line"><div class="lvc-pile">'+pile.map(function(b){return spine(b,1)}).join("")+'</div>'+rest.map(function(b){return spine(b)}).join("")+'</div>';
-    }else h='<div class="lvc-fan">'+bs.slice(0,12).map(coverFace).join("")+'</div>';
+    }else h='<div class="lvc-fan">'+bs.map(coverFace).join("")+'</div>';
     return '<div class="lvc-stage">'+h+'<div class="lvc-ledge"></div></div>';
   }
   /* covers overlap only as much as the width needs; spines that do not fit are left off */
@@ -8129,8 +8130,14 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       var step=k>1?Math.min(bw+10,(W-bw)/(k-1)):0;
       for(var i=0;i<k;i++){bk[i].style.left=Math.round(i*step)+"px";bk[i].style.zIndex=k-i}
     });
+    /* every book stays on the shelf: when the spines are wider than the shelf, all of them get thinner */
     document.querySelectorAll(".lvc-line").forEach(function(l){
-      var W=l.clientWidth,x=0;[].forEach.call(l.children,function(ch){ch.style.display="";var w=ch.offsetWidth+3;x+=w;if(x>W)ch.style.display="none"});
+      var W=l.clientWidth;if(!W)return;
+      var sp=[].filter.call(l.children,function(ch){return ch.classList.contains("lvc-spn")}),fixed=0,want=0;
+      [].forEach.call(l.children,function(ch){if(!ch.classList.contains("lvc-spn"))fixed+=ch.offsetWidth+8});
+      sp.forEach(function(ch){var w=+ch.dataset.w||ch.offsetWidth;ch.dataset.w=w;want+=w});
+      var room=W-fixed-3*sp.length,k=want>room&&room>0?room/want:1;
+      sp.forEach(function(ch){var w=Math.max(5,Math.floor(+ch.dataset.w*k));ch.style.width=w+"px";ch.classList.toggle("lvc-thin",w<15)});
     });
   }
   var CHEV='<svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
