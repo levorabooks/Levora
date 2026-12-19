@@ -8586,6 +8586,30 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   var baseClose=window.scnClose;
   window.scnClose=scnClose=function(){var r=baseClose.apply(this,arguments);try{if(!document.getElementById("scn-modal").classList.contains("on"))SC.appendTo=null}catch(e){}return r};
 })();
+
+/* ===== Levora's own scanner: no "Enhance page" step. After the crop the page is cleaned, straightened and added at once ===== */
+(function(){
+  if(typeof scnCropNext!=="function"||typeof scnRenderTools!=="function")return;
+  var next=async function(){
+    var c=SC.cur;if(!c)return;scnBusy(true,"Adding the page…");await scnPaint();
+    try{
+      c.raw=c.raw?(scnFree(c.raw),null):null;
+      if(!c.filter||c.filter==="original")c.filter="clean";
+      await scnBuildWork(c,false);
+      if(c.srcFull){scnFree(c.srcFull);c.srcFull=null}
+      await scnStorePage(c,SC.editIdx);SC.editIdx=-1;scnSetMode("empty")
+    }catch(e){console.error(e);toast("Could not process this photo")}
+    finally{scnBusy(false)}
+  };
+  scnCropNext=next;window.scnCropNext=next;
+  var baseTools=scnRenderTools;
+  var tools=function(){
+    var r=baseTools.apply(this,arguments);
+    try{if(SC.mode==="crop"){var b=document.querySelector("#scn-tools .scn-btn-primary");if(b)b.textContent=SC.editIdx>=0?"Update page":"Add page"}}catch(e){}
+    return r
+  };
+  scnRenderTools=tools;window.scnRenderTools=tools;
+})();
 </script>
 </body>
 </html>
