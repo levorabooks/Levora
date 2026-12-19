@@ -557,23 +557,52 @@ html.kb-open .fab-scan{visibility:hidden}
 .gd-end{text-align:center;font-family:var(--serif);font-size:17px;color:var(--t2);margin:22px 0 10px}
 </style>
 <style id="lvc-css">
-/* ---------- shelves (collections) ---------- */
-#bgrd .lvc-shelf{grid-column:1/-1}
-#bgrd .lvc-shelf .bcov.lvc-cov{aspect-ratio:auto;height:clamp(158px,30vw,240px)}
-#bgrd .lvc-shelf{overflow:visible}#bgrd .lvc-shelf:has(.bmenu-pop.on){z-index:6}.lvc-shelf .bmenu-pop{z-index:20}.lvc-shelf .bmenu-btn{z-index:21}
-#bgrd .lvc-shelf .bname{font-size:11px}
-#bgrd .lvc-shelf .lvc-b span{font-size:9px}#bgrd .lvc-shelf .lvc-sp span{font-size:8px}
-.lvc-shelf .bcov.lvc-cov{padding:0;background:linear-gradient(180deg,color-mix(in srgb,var(--surf) 92%,black) 0%,var(--surf) 100%);border-radius:9px 9px 0 0;box-shadow:inset 0 6px 14px rgba(0,0,0,.28);overflow:hidden}
-.lvc-art{position:absolute;inset:0;z-index:0}.lvc-box{position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;aspect-ratio:2.35/1;max-width:100%}.lvc-mini .lvc-box{aspect-ratio:auto;width:100%}
-.lvc-plank{position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(180deg,color-mix(in srgb,var(--steel) 42%,var(--surf)) 0%,color-mix(in srgb,var(--steel) 22%,var(--surf)) 100%);box-shadow:0 -1px 0 rgba(255,255,255,.06)}
-.lvc-b{position:absolute;bottom:9px;aspect-ratio:2/3;border-radius:2px 3px 3px 2px;background-size:cover;background-position:center;box-shadow:-3px 0 8px rgba(0,0,0,.45),inset 2px 0 0 rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.lvc-b span{font-family:var(--serif);font-size:7px;line-height:1.2;color:rgba(230,238,246,.88);text-align:center;padding:3px;word-break:break-word}
-.lvc-stack .lvc-b{box-shadow:0 4px 10px rgba(0,0,0,.45)}
-.lvc-sp{position:absolute;bottom:9px;border-radius:2px 2px 0 0;box-shadow:inset -2px 0 0 rgba(0,0,0,.25),inset 1px 0 0 rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.lvc-sp span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--serif);font-size:7px;color:rgba(240,244,248,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:88%}
-.lvc-empty{position:absolute;inset:0 0 9px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--t3)}
+/* ---------- shelves (collections): books standing on a ledge ---------- */
+#bgrd .lvc-shelf{grid-column:1/-1;position:relative;cursor:pointer;padding:6px 2px 14px;--bh:132px;--wood:color-mix(in srgb,var(--steel) 40%,var(--card))}
+@media (min-width:600px){#bgrd .lvc-shelf{--bh:172px}}
+#bgrd .lvc-shelf:has(.bmenu-pop.on){z-index:6}
+.lvc-shelf .bmenu-pop{z-index:30;top:40px;right:2px}
+.lvc-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 10px}
+.lvc-ht{min-width:0;display:flex;align-items:baseline;gap:9px}
+.lvc-hn{font:500 21px/1.15 var(--serif);color:var(--t1);letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvc-hc{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;font:500 11.5px var(--ui);color:var(--t3)}
+.lvc-shelf .bmenu-btn.lvc-dots{position:static;display:flex;opacity:1;flex-shrink:0;width:30px;height:30px;color:var(--t2);background:color-mix(in srgb,var(--steel) 10%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.lvc-stage{position:relative;height:calc(var(--bh) + 20px)}
+.lvc-ledge{position:absolute;left:-6px;right:-6px;bottom:0;height:12px;border-radius:2px 2px 5px 5px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--wood) 62%,white) 0,color-mix(in srgb,var(--wood) 80%,white) 3px,var(--wood) 4px,color-mix(in srgb,var(--wood) 78%,black) 100%);
+  box-shadow:0 14px 18px -12px rgba(0,0,0,.55),0 2px 3px -1px rgba(0,0,0,.18)}
+.lvc-fan,.lvc-line{position:absolute;left:4px;right:4px;bottom:11px;height:var(--bh)}
+.lvc-bk{position:absolute;bottom:0;left:0;height:var(--bh);aspect-ratio:2/3;border-radius:2px 5px 5px 2px;background:#6d6a64 center/cover no-repeat;overflow:hidden;
+  box-shadow:10px 1px 14px -8px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.25)}
+.lvc-bk::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.26) 0,rgba(255,255,255,.2) 2.6%,rgba(0,0,0,.08) 5.5%,transparent 11%),linear-gradient(180deg,rgba(255,255,255,.07),transparent 35%)}
+.lvc-plain{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 9px;text-align:center}
+.lvc-plain i{width:34%;height:1px;background:rgba(232,205,140,.7);margin-bottom:9px}
+.lvc-plain span{font:600 12.5px/1.15 var(--serif);color:#f6eedb;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.lvc-line{display:flex;align-items:flex-end;gap:3px}
+.lvc-spn{position:relative;flex-shrink:0;border-radius:2px 2px 1px 1px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.12) 20%,rgba(255,255,255,.03) 45%,rgba(0,0,0,.1) 78%,rgba(0,0,0,.34)),var(--c);
+  box-shadow:3px 0 5px -2px rgba(0,0,0,.4)}
+.lvc-spn::before,.lvc-spn::after{content:"";position:absolute;left:0;right:0;height:3px;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.lvc-spn::before{top:9%}.lvc-spn::after{bottom:7%}
+.lvc-spn span{writing-mode:vertical-rl;transform:rotate(180deg);font:500 10px/1 var(--serif);letter-spacing:.04em;color:var(--tc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:70%}
+.lvc-pile{flex-shrink:0;display:flex;flex-direction:column-reverse;align-items:flex-start;margin-right:8px}
+.lvc-ly{position:relative;border-radius:2px;display:flex;align-items:center;justify-content:center;padding:0 10px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.02) 35%,rgba(0,0,0,.12) 80%,rgba(0,0,0,.3)),var(--c);
+  box-shadow:0 1px 0 rgba(0,0,0,.25),3px 2px 6px -3px rgba(0,0,0,.4)}
+.lvc-ly span{font:500 9.5px/1 var(--serif);letter-spacing:.04em;color:var(--tc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvc-banner{position:absolute;left:4px;right:4px;bottom:11px;height:var(--bh);border-radius:6px;overflow:hidden;box-shadow:0 10px 16px -10px rgba(0,0,0,.55)}
+.lvc-banner img{width:100%;height:100%;object-fit:cover;display:block}
+.lvc-none{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:italic 400 15px var(--serif);color:var(--t3)}
+.lvc-shelf:active .lvc-stage{opacity:.85}
+/* thumbnails in the "Add to a shelf" list */
+.lvc-art{position:absolute;inset:0;z-index:0}.lvc-box{position:absolute;top:0;left:0;height:100%;width:100%}
+.lvc-plank{position:absolute;left:0;right:0;bottom:0;height:4px;background:color-mix(in srgb,var(--steel) 40%,var(--card))}
+.lvc-b{position:absolute;bottom:4px;aspect-ratio:2/3;border-radius:1px 2px 2px 1px;background-size:cover;background-position:center;box-shadow:-2px 0 5px rgba(0,0,0,.4);overflow:hidden}
+.lvc-b span{display:none}
+.lvc-sp{position:absolute;bottom:4px;border-radius:1px 1px 0 0;overflow:hidden}.lvc-sp span{display:none}
+.lvc-empty{position:absolute;inset:0 0 4px}
 .lvc-full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.lvc-n{font-size:8px;color:var(--t3);margin-top:3px}
 /* selecting books */
 .lvc-selmode .bmenu-btn{display:none!important}
 .lvc-chk{position:absolute;top:7px;left:7px;width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);background:rgba(10,16,26,.35);box-shadow:0 1px 4px rgba(0,0,0,.4);z-index:8;pointer-events:none}
@@ -595,7 +624,6 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 .lvc-row{display:flex;align-items:center;gap:12px;padding:9px 6px;border-radius:12px;cursor:pointer}
 .lvc-row:active{background:color-mix(in srgb,var(--steel) 12%,transparent)}
 .lvc-mini{position:relative;width:46px;height:46px;border-radius:9px;overflow:hidden;flex-shrink:0;background:var(--surf);box-shadow:inset 0 3px 8px rgba(0,0,0,.3)}
-.lvc-mini .lvc-b{bottom:4px}.lvc-mini .lvc-plank{height:4px}.lvc-mini .lvc-b span,.lvc-mini .lvc-sp span{display:none}.lvc-mini .lvc-sp{bottom:4px}
 .lvc-plus{display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--steel) 16%,transparent);color:var(--steel);font-size:24px;box-shadow:none}
 .lvc-rt{flex:1;min-width:0}.lvc-rn{font-size:14px;color:var(--rtext,var(--t1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvc-rc{font-size:11px;color:var(--t3);margin-top:2px}
 .lvc-in{width:100%;box-sizing:border-box;margin:8px 0 12px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--steel) 30%,transparent);background:color-mix(in srgb,var(--steel) 8%,transparent);color:var(--rtext,var(--t1));font:15px var(--ui);outline:none}
@@ -616,10 +644,11 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
 #lvc-vcount{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-top:3px}
 .lvc-vempty{grid-column:1/-1;text-align:center;color:var(--t3);font-size:12.5px;line-height:1.6;padding:60px 24px}
 
-.lvc-sp{isolation:isolate}.lvc-sp.lvc-cv{background:#333}.lvc-sp.lvc-cv::before{content:'';position:absolute;inset:-10px;background:var(--cv) 0 50%/auto 320% no-repeat;filter:blur(6px) saturate(1.15);z-index:-2}.lvc-sp.lvc-cv::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.06) 45%,rgba(0,0,0,.38));z-index:-1}
+.lvc-sp.lvc-cv{background:#555}.lvc-sp.lvc-cv::before{content:'';position:absolute;inset:-10px;background:var(--cv) 0 50%/auto 320% no-repeat;filter:blur(6px) saturate(1.15);z-index:-2}.lvc-sp.lvc-cv::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.06) 45%,rgba(0,0,0,.38));z-index:-1}
 
 .lvc-vsel{border:0;background:color-mix(in srgb,var(--steel) 12%,transparent);color:var(--t1);font:600 12.5px var(--ui);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
 #lvc-vgrid.lvc-selmode .bmenu-btn{display:none!important}
+.lvc-sp{isolation:isolate}
 </style>
 </head>
 <body>
@@ -8007,7 +8036,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /* ---------- shelves (collections): select books, put them on a named shelf, open the shelf ---------- */
 (function(){
   "use strict";
-  var KEY="lv-cols-v1",STY={row:"Row",stack:"Stack",spines:"Spines"},ORDER=["row","stack","spines"];
+  var KEY="lv-cols-v1",STY={row:"Covers",stack:"Pile",spines:"Spines"},ORDER=["row","stack","spines"];
   var DOTS='<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="3.2" r="1.4" fill="#fff"/><circle cx="8" cy="8" r="1.4" fill="#fff"/><circle cx="8" cy="12.8" r="1.4" fill="#fff"/></svg>';
   function $(id){return document.getElementById(id)}
   function e(s){return typeof esc==="function"?esc(String(s)):String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -8045,19 +8074,79 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     return '<div class="lvc-art'+(st==="stack"?" lvc-stack":"")+'"><div class="lvc-box">'+h+'</div><div class="lvc-plank"></div></div>';
   }
+  /* ---- the shelf: real books standing on a ledge ---- */
+  var COL={},colWait=0,colTimer=0;
+  function hash(id){var h=0,t=String(id);for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return Math.abs(h)}
+  function tone(hex){var m=/^#?([0-9a-f]{6})$/i.exec(hex||"");if(!m)return .3;var n=parseInt(m[1],16);return (.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255}
+  function toHex(r,g,b){return "#"+[r,g,b].map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));return (v<16?"0":"")+v.toString(16)}).join("")}
+  function colorOf(b){
+    if(COL[b.id])return COL[b.id];
+    var fb=(b.pal&&b.pal[0])||"#2c4466";
+    if(!b.cover)return COL[b.id]=fb;
+    if(COL[b.id]===undefined){COL[b.id]=null;colWait++;
+      var img=new Image();
+      img.onload=img.onerror=function(){
+        var out=fb;
+        try{var c=document.createElement("canvas");c.width=12;c.height=18;var x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0,12,18);
+          var d=x.getImageData(0,0,12,18).data,bins={},best=null;
+          for(var i=0;i<d.length;i+=4){var r=d[i],g=d[i+1],bl=d[i+2],mx=Math.max(r,g,bl),mn=Math.min(r,g,bl),sat=mx?(mx-mn)/mx:0,k=(r>>6)+"-"+(g>>6)+"-"+(bl>>6);
+            var o=bins[k]||(bins[k]={n:0,s:0,r:0,g:0,b:0});o.n++;o.s+=sat;o.r+=r;o.g+=g;o.b+=bl}
+          for(var k2 in bins){var o2=bins[k2],sc=o2.n*(.35+o2.s/o2.n);if(!best||sc>best.sc)best={sc:sc,o:o2}}
+          if(best){var R=best.o.r/best.o.n,Gg=best.o.g/best.o.n,B=best.o.b/best.o.n,L=(.299*R+.587*Gg+.114*B)/255,f=L>.62?.62/L:L<.16?.16/Math.max(L,.01):1;out=toHex(R*f,Gg*f,B*f)}
+        }catch(e){}
+        COL[b.id]=out;colWait--;clearTimeout(colTimer);colTimer=setTimeout(function(){if(!colWait&&!G._sel)renderLib()},60);
+      };
+      img.src=b.cover;
+    }
+    return fb;
+  }
+  function coverFace(b){
+    if(b.cover)return '<div class="lvc-bk" style="background-image:url(\''+b.cover+'\')"></div>';
+    var p0=b.pal&&b.pal[0]||"#2c4466",p1=b.pal&&b.pal[1]||"#1a2a44";
+    return '<div class="lvc-bk lvc-plain" style="background:linear-gradient(150deg,'+p0+','+p1+')"><i></i><span>'+e(b.name)+'</span></div>';
+  }
+  function spine(b,lying){
+    var c=colorOf(b),h=hash(b.id),light=tone(c)>.55;
+    var st='--c:'+c+';'+(light?'--tc:rgba(30,24,16,.82);--bd:rgba(0,0,0,.22);':'--tc:rgba(250,246,238,.9);--bd:rgba(232,205,140,.5);');
+    if(lying)return '<div class="lvc-ly" style="'+st+'height:'+(15+h%7)+'px;width:calc(var(--bh)*'+(.9+(h%5)*.05)+');margin-left:'+((h%3)*5)+'px"><span>'+e(b.name)+'</span></div>';
+    return '<div class="lvc-spn" style="'+st+'height:calc(var(--bh)*'+(.82+(h%7)*.03)+');width:'+(21+h%9)+'px"><span>'+e(b.name)+'</span></div>';
+  }
+  function shelfArt(c){
+    var bs=books(c),st=c.style||"row",h="";
+    if(c.cover)h='<div class="lvc-banner"><img src="'+c.cover+'" alt=""></div>';
+    else if(!bs.length)h='<div class="lvc-none">No books on this shelf yet</div>';
+    else if(st==="spines")h='<div class="lvc-line">'+bs.slice(0,24).map(function(b){return spine(b)}).join("")+'</div>';
+    else if(st==="stack"){
+      var pile=bs.slice(0,Math.min(5,bs.length>6?4:bs.length)),rest=bs.slice(pile.length,pile.length+20);
+      h='<div class="lvc-line"><div class="lvc-pile">'+pile.map(function(b){return spine(b,1)}).join("")+'</div>'+rest.map(function(b){return spine(b)}).join("")+'</div>';
+    }else h='<div class="lvc-fan">'+bs.slice(0,12).map(coverFace).join("")+'</div>';
+    return '<div class="lvc-stage">'+h+'<div class="lvc-ledge"></div></div>';
+  }
+  /* covers overlap only as much as the width needs; spines that do not fit are left off */
+  function fit(){
+    document.querySelectorAll(".lvc-fan").forEach(function(f){
+      var bk=f.children,k=bk.length;if(!k)return;var W=f.clientWidth,bw=bk[0].offsetWidth;if(!W||!bw)return;
+      var step=k>1?Math.min(bw+10,(W-bw)/(k-1)):0;
+      for(var i=0;i<k;i++){bk[i].style.left=Math.round(i*step)+"px";bk[i].style.zIndex=k-i}
+    });
+    document.querySelectorAll(".lvc-line").forEach(function(l){
+      var W=l.clientWidth,x=0;[].forEach.call(l.children,function(ch){ch.style.display="";var w=ch.offsetWidth+3;x+=w;if(x>W)ch.style.display="none"});
+    });
+  }
+  var CHEV='<svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var DOTS2='<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="12.8" cy="8" r="1.4"/></svg>';
   function shelfHTML(c){
     var n=books(c).length;
-    return '<div class="bcard lvc-shelf" data-col="'+c.id+'" onclick="lvOpenCol(\''+c.id+'\')" tabindex="0">'+
-      '<div class="bmenu-btn" onclick="event.stopPropagation();toggleCardMenu(\'col-'+c.id+'\',event)">'+DOTS+'</div>'+
+    return '<div class="lvc-shelf" data-col="'+c.id+'" onclick="lvOpenCol(\''+c.id+'\')" tabindex="0" role="button" aria-label="'+e(c.name)+', '+n+(n===1?" book":" books")+'">'+
+      '<div class="lvc-hd"><div class="lvc-ht"><span class="lvc-hn">'+e(c.name)+'</span><span class="lvc-hc">'+n+(n===1?" book":" books")+CHEV+'</span></div>'+
+      '<div class="bmenu-btn lvc-dots" onclick="event.stopPropagation();toggleCardMenu(\'col-'+c.id+'\',event)" aria-label="Shelf options">'+DOTS2+'</div></div>'+
       '<div class="bmenu-pop" id="bmenu-col-'+c.id+'">'+
         '<div class="bmenu-item" onclick="event.stopPropagation();lvColName(\''+c.id+'\')">Rename</div>'+
         '<div class="bmenu-item" onclick="event.stopPropagation();lvColCover(\''+c.id+'\')">'+(c.cover?"Change cover":"Add a cover")+'</div>'+
         (c.cover?'<div class="bmenu-item" onclick="event.stopPropagation();lvColCoverOff(\''+c.id+'\')">Remove cover</div>':'')+
         '<div class="bmenu-item" onclick="event.stopPropagation();lvColStyle(\''+c.id+'\')">Shelf style: '+STY[c.style||"row"]+'</div>'+
         '<div class="bmenu-item bmenu-danger" onclick="event.stopPropagation();lvColDelete(\''+c.id+'\',this)">Delete shelf</div>'+
-      '</div>'+
-      '<div class="bcov lvc-cov">'+(c.cover?'<img class="lvc-full" src="'+c.cover+'" alt="">':art(c))+'</div>'+
-      '<div class="bmeta"><div class="bname">'+e(c.name)+'</div><div class="lvc-n">'+n+(n===1?" book":" books")+'</div></div>'+
+      '</div>'+shelfArt(c)+
     '</div>';
   }
   function miniHTML(c){return '<div class="lvc-mini">'+(c.cover?'<img class="lvc-full" src="'+c.cover+'" alt="">':art(c,1))+'</div>'}
@@ -8075,6 +8164,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     if(!q)cards.forEach(function(c){if(c.dataset.id&&shelved[c.dataset.id])c.remove()});
     var cs=G.cols.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0}).sort(function(a,b){return (b.t||0)-(a.t||0)});
     if(cs.length){var em=g.querySelector(".empty");if(em)em.remove();g.insertAdjacentHTML("afterbegin",cs.map(shelfHTML).join(""))}
+    if(cs.length)requestAnimationFrame(fit);
     g.classList.toggle("lvc-selmode",!!G._sel);
     if(G._sel)g.querySelectorAll(".bcard[data-id]").forEach(function(c){c.classList.toggle("lvc-on",G._sel.has(c.dataset.id));if(!c.querySelector(".lvc-chk"))c.insertAdjacentHTML("beforeend",'<div class="lvc-chk"></div>')});
     bar();
@@ -8229,7 +8319,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       '<div class="sh-wrap" id="lvc-sh-del"><div class="sh-ov" onclick="closeSheet(\'lvc-sh-del\')"></div><div class="sh-card"><div class="sh-handle"></div><div class="sh-title" id="lvc-del-t">Delete books?</div>'+
         '<div class="lvc-sub">They will be removed from this phone, with their notes and saved pages. This can\'t be undone.</div>'+
         '<div class="lvc-acts"><button class="lvc-act" onclick="closeSheet(\'lvc-sh-del\')">Cancel</button><button class="lvc-act lvc-dng" onclick="lvSelDelGo()">Delete</button></div></div></div>');
-    $("bgrd").addEventListener("click",onGridClick,true);$("lvc-vgrid").addEventListener("click",onViewClick,true);
+    $("bgrd").addEventListener("click",onGridClick,true);window.addEventListener("resize",function(){requestAnimationFrame(fit)});$("lvc-vgrid").addEventListener("click",onViewClick,true);
     return true;
   }
   function init(){
