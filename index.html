@@ -3159,9 +3159,13 @@ function lvScanOcrStart(pages,lang){
         if(j.cancelled)break;
         let flat=null;try{_lvOcrBusy=true}catch(e){}
         try{
-          const p=pages[n-1],cv=await scnBlobToCanvas(p.out);flat=cv;
-          if(p.filter!=="clean"&&p.filter!=="bw"){flat=await scnEnhance(cv,"clean");scnFree(cv)}
-          const res=await lvScanOcrWithin(scnOcrCanvas(flat,lang),150000);
+          const p=pages[n-1];
+          let res=p.npath&&window.lvNativeOcr?await window.lvNativeOcr({path:p.npath},lang):null;   // pages from the phone's scanner: read the saved file directly
+          if(!res){
+            const cv=await scnBlobToCanvas(p.out);flat=cv;
+            if(p.filter!=="clean"&&p.filter!=="bw"){flat=await scnEnhance(cv,"clean");scnFree(cv)}
+            res=await lvScanOcrWithin(scnOcrCanvas(flat,lang),150000);
+          }
           if(j.cancelled)break;
           j.results[n]=res;j.read++;incOcrUsed();
           if(j.book){const b=j.book;if(!b.ocrData)b.ocrData={};b.ocrData[n]=res;b.ocrLang=lang;dbSaveBook(b).catch(()=>{});lvScanOcrShow(b,n,res)}
@@ -8245,6 +8249,102 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     if(window._lvLibReady)renderLib();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<script id="lvs-js">/* ===== Scan with the phone's own scanner (Android app) =====
+   Google's document scanner: live page edges, automatic capture, straightening, shadow removal,
+   many pages in one go. The text is then read on the phone by ML Kit, in well under a second a page.
+   Languages ML Kit does not read (Arabic, Russian, Hebrew...) keep the built-in reader. If the
+   phone has no Google Play services, everything falls back to Levora's own scanner. */
+(function(){
+  var cap=window.Capacitor;
+  if(!cap||!cap.isNativePlatform||!cap.isNativePlatform())return;
+  var P=cap.Plugins&&cap.Plugins.LevoraScan;if(!P)return;
+  var SCRIPT={eng:"latin",fra:"latin",spa:"latin",deu:"latin",ita:"latin",por:"latin",tur:"latin",nld:"latin",pol:"latin",vie:"latin",ind:"latin",
+              chi_sim:"chinese",chi_tra:"chinese",jpn:"japanese",kor:"korean",hin:"devanagari"};
+  function script(lang){var ps=String(lang||"eng").split("+"),s=null;for(var i=0;i<ps.length;i++){var x=SCRIPT[ps[i]];if(!x||(s&&s!==x))return null;s=x}return s}
+  var down={};                                     // a reader that failed: try it again after two minutes (its model may still be downloading)
+  function usable(s){return !!s&&!(down[s]&&Date.now()-down[s]<120000)}
+  function toLines(r){
+    var out=[];
+    (r&&r.lines||[]).forEach(function(l){
+      var t=String(l.t||"").replace(/\s+/g," ").trim();if(!t||!/[\p{L}\p{N}]/u.test(t))return;
+      var b=l.b;if(!b||!(b[2]>b[0])||!(b[3]>b[1]))return;
+      var rec={text:t,bbox:{x0:b[0],y0:b[1],x1:b[2],y1:b[3]},conf:92};
+      var ws=(l.w||[]).filter(function(w){return w&&w[0]&&w[3]>w[1]&&w[4]>w[2]}).map(function(w){return [String(w[0]),w[1],w[2],w[3],w[4]]});
+      if(ws.length>1)rec.w=ws;
+      out.push(rec)
+    });
+    return out
+  }
+  async function nativeOcr(arg,lang){
+    var s=script(lang);if(!usable(s))return null;
+    try{
+      var r=await P.recognize(Object.assign({script:s},arg));
+      delete down[s];
+      return {v:2,w:r.w,h:r.h,lines:toLines(r)}
+    }catch(e){down[s]=Date.now();console.warn("phone text reader unavailable, using the built-in one",e);return null}
+  }
+  window.lvNativeOcr=nativeOcr;
+
+  /* every page Levora reads (scans, and scanned PDFs opened in the reader) goes to the phone's reader first */
+  if(typeof scnOcrCanvas==="function"){
+    var baseOcr=scnOcrCanvas;
+    scnOcrCanvas=async function(canvas,lang,onProgress){
+      if(canvas&&usable(script(lang||"eng"))){
+        var url=null;try{url=canvas.toDataURL("image/jpeg",.92)}catch(e){}
+        if(url){var r=await nativeOcr({data:url},lang||"eng");if(r){try{onProgress&&onProgress(1)}catch(e){}return r}}
+      }
+      return baseOcr.apply(this,arguments)
+    }
+  }
+
+  /* the scanner itself */
+  var noScanner=false;
+  async function pagesFrom(res){
+    var out=[];
+    for(var i=0;i<res.pages.length;i++){
+      var pg=res.pages[i];
+      var r=await fetch(cap.convertFileSrc("file://"+pg.path));if(!r.ok)continue;
+      var blob=await r.blob();
+      out.push({file:null,rot:0,quad:null,filter:"clean",straighten:false,out:blob,w:pg.w,h:pg.h,thumb:"",npath:pg.path})
+    }
+    return out
+  }
+  /* true: handled here (pages added and the book opened, or the scan was cancelled). false: use Levora's own camera flow */
+  async function phoneScan(){
+    if(noScanner||SC.busy)return false;
+    var left=Math.max(1,40-SC.pages.length),res;
+    try{res=await P.scan({limit:left,gallery:true})}
+    catch(e){console.warn("phone scanner unavailable",e);noScanner=true;return false}
+    if(!res||!res.pages||!res.pages.length)return true;            // closed without pages
+    try{
+      scnBusy(true,"Preparing "+res.pages.length+(res.pages.length===1?" page…":" pages…"));
+      var pages=await pagesFrom(res);
+      scnBusy(false);
+      if(!pages.length){toast("Could not read the scanned pages. Try again");return true}
+      pages.forEach(function(p){SC.pages.push(p)});
+      SC.mode="empty";SC.quick=true;                               // straight into the book: no extra screens
+      await window.scnFinish()
+    }catch(e){scnBusy(false);console.error("phone scan",e);toast("Could not read the scanned pages. Try again")}
+    return true
+  }
+  window.lvPhoneScan=phoneScan;
+
+  var basePick=window.scnPick;
+  window.scnPick=scnPick=function(kind){
+    if(kind!=="cam"||noScanner)return basePick.apply(this,arguments);
+    phoneScan().then(function(done){if(!done)basePick("cam")})
+  };
+  var baseQuick=window.lvQuickScan;
+  if(baseQuick)window.lvQuickScan=function(){
+    if(noScanner)return baseQuick.apply(this,arguments);
+    try{openScanner()}catch(e){return}
+    phoneScan().then(function(done){
+      if(!done){try{scnClose(true)}catch(e){}baseQuick();return}
+      try{if(!SC.pages.length)scnClose(true)}catch(e){}          // cancelled: back to the library
+    })
+  };
 })();
 </script>
 </body>
