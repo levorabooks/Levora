@@ -8444,5 +8444,26 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   };
 })();
 </script>
+<script id="lvs2-js">/* ===== Scanned pages are notes, not books: no "You finished it" card when the last page is reached ===== */
+(function(){
+  function isScan(b){return !!(b&&(b.scan||/^(Scanned Note|Scan), /.test(b.name||"")||(b.data&&b.data.name==="scanned-pages.pdf")))}
+  window.lvIsScan=isScan;
+  if(typeof triggerBookCompletion==="function"){
+    var baseDone=triggerBookCompletion;
+    triggerBookCompletion=function(book){if(isScan(book))return;return baseDone.apply(this,arguments)};
+  }
+  /* mark books made from the scanner, so they stay notes after a rename */
+  if(typeof submitUpload==="function"){
+    var baseSubmit=submitUpload;
+    var wrapped=async function(){
+      var scan=!!(UF&&(UF.ocrJob||(UF.file&&UF.file.name==="scanned-pages.pdf")));
+      var before=G.books.length,r=await baseSubmit.apply(this,arguments);
+      if(scan&&G.books.length>before){var b=G.books[G.books.length-1];if(b&&!b.scan){b.scan=1;try{await dbSaveBook(b)}catch(e){}}}
+      return r
+    };
+    submitUpload=wrapped;window.submitUpload=wrapped;
+  }
+})();
+</script>
 </body>
 </html>
