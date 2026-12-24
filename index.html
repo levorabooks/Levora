@@ -8942,7 +8942,7 @@ R.card=function(main,W,H,o){
 <style id="crow-css">#crow{position:fixed;left:0;top:0;width:0;height:0;z-index:90;display:none;pointer-events:none}
 #crow.on{display:block}
 #crow.peek{z-index:415}
-#crow.intro{z-index:441}
+#crow.intro{z-index:442}
 #crow .cw-fig{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 #crow img.cw-img{position:absolute;display:block;max-width:none;pointer-events:none;-webkit-user-select:none;user-select:none;transform-origin:50% 100%;animation:cwBreath 3.4s ease-in-out infinite}
 #crow .cw-glow{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,200,100,.5) 0,rgba(255,170,60,.16) 42%,rgba(255,160,50,0) 70%);animation:cwFlick 2.8s ease-in-out infinite}
@@ -9201,7 +9201,18 @@ function intro(){var logo=logoEl();var r=appRect();
   var sx=bx+B.fx*bs,sy=by+B.fy*bs;tone();root.classList.add("on","intro");root.classList.remove("home");st.shown=true;setPose(1);setFig(SI,false);place(sx,sy);
   anim(ov,[{opacity:0},{opacity:1}],{duration:180});anim(bk,[{opacity:0,transform:"scale(.94)"},{opacity:1,transform:"scale(1)"}],{duration:300,easing:"ease-out"});anim(root,[{opacity:0},{opacity:1}],{duration:300});
   var g=greet();
-  setTimeout(function(){setPose(3);hop()},650);
+  /* sitting on the books: legs tucked (body lowered, clipped at the book surface), lantern stays on the book */
+  var p1=P[1],D=48,LR=79,LT=205,W=p1.w,F=p1.py;
+  var poly=function(y){return"polygon(0px 0px,"+W+"px 0px,"+W+"px "+y+"px,"+LR+"px "+y+"px,"+LR+"px "+LT+"px,0px "+LT+"px)"};
+  var lan=img.cloneNode();lan.style.animation="none";lan.style.clipPath="inset("+LT+"px "+(W-LR)+"px 0px 0px)";fig.insertBefore(lan,glow);
+  img.style.clipPath=poly(F-D);
+  var sit=anim(img,[{transform:"translateY("+D+"px) scaleY(1)"},{transform:"translateY("+D+"px) scaleY(1.025)"},{transform:"translateY("+D+"px) scaleY(1)"}],{duration:1600,iterations:Infinity,easing:"ease-in-out"});
+  var unsit=function(){img.style.clipPath="";if(lan.parentNode)lan.remove()};
+  setTimeout(function(){look()},900);
+  setTimeout(function(){if(sit)sit.cancel();img.style.clipPath="";
+    var up=anim(img,[{transform:"translateY("+D+"px)",clipPath:poly(F-D)},{transform:"translateY(-6px)",clipPath:poly(F+6),offset:.7},{transform:"translateY(0)",clipPath:poly(F)}],{duration:620,easing:"ease-out"});
+    if(up)up.onfinish=unsit;else unsit()},1550);
+  setTimeout(function(){unsit();setPose(3);hop()},2250);
   setTimeout(function(){var ba=null;
     if(logo){var lr=logo.getBoundingClientRect();logo.style.opacity="0";var tw=lr.width*0.94,ts=tw/BW;
       var tx=lr.left+(lr.width-tw)/2,ty=lr.top+(lr.height-BH*ts)/2;
@@ -9212,7 +9223,7 @@ function intro(){var logo=logoEl();var r=appRect();
     var to=anchor(),s1=scaleNow(),m1=st.home?false:faceFor(to.x);
     fly(to,s1,m1,st.home?1000:1150,function(){root.classList.remove("intro");root.classList.toggle("home",st.home);st.intro=false;
       if(lg("lv_crow_tour")!=="done"){setTimeout(tourStart,350);return}
-      setPose(g[0]);setTimeout(function(){say(g[1],4200)},250);setTimeout(function(){if(!st.busy)setPose(1)},2200)})},900)}
+      setPose(g[0]);setTimeout(function(){say(g[1],4200)},250);setTimeout(function(){if(!st.busy)setPose(1)},2200)})},2550)}
 
 function start(){if(off)return;var first=lg("lv_crow_day")!==today;
   if(first&&!reduce)intro();else show(true);
