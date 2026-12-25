@@ -1648,6 +1648,7 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
     <div class="gd-sec" id="gd-sel">
       <div class="gd-t">Translate, listen, share</div>
       <ul>
+        <li>Tap any word on the page and its meaning appears right above it. Tap it again to hide it.</li>
         <li>Press and hold on a word, then drag to select a sentence. A bar appears with <b>Translate</b>, <b>Dub</b> and <b>Share</b>.</li>
         <li><b>Translate</b> shows the meaning in your language. Change the language with the chips in the panel, listen to the translation, and tap <b>Save</b> to keep it in your Vocabulary.</li>
         <li><b>Dub</b> reads the selection aloud. Change the voice in Reading settings and the speed on the player. The square button stops, and playing again continues from the same sentence.</li>
@@ -8937,6 +8938,81 @@ R.card=function(main,W,H,o){
   main.drawImage(off,0,0)};
 })();
 </script>
+<!-- GLOSS:BEGIN -->
+<style id="lv-gloss-css">
+.lv-gloss{position:absolute;z-index:5;pointer-events:none;white-space:nowrap;line-height:1;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:600;letter-spacing:.02em;transform:translate(-50%,-100%);color:rgba(60,55,48,.62);color:color-mix(in srgb,var(--rtext,#2a2620) 62%,transparent);text-shadow:0 0 2px var(--rbg,#fff),0 0 2px var(--rbg,#fff),0 0 1px var(--rbg,#fff);animation:lvGlossIn .22s ease-out both}
+.lv-gloss.lv-g-wait{color:color-mix(in srgb,var(--rtext,#2a2620) 30%,transparent)}
+.lv-gloss.out{animation:lvGlossOut .16s ease-in forwards}
+@keyframes lvGlossIn{from{opacity:0;transform:translate(-50%,-60%)}to{opacity:1;transform:translate(-50%,-100%)}}
+@keyframes lvGlossOut{to{opacity:0;transform:translate(-50%,-75%)}}
+@media (prefers-reduced-motion:reduce){.lv-gloss{animation:none}}
+</style>
+<script id="lv-gloss-js">
+/* Tap a word on the page: its translation appears faded right above it. Tap it again to hide. */
+(function(){
+  var cache={};try{cache=JSON.parse(localStorage.getItem("lv_gloss_cache")||"{}")}catch(e){}
+  function keep(){try{var k=Object.keys(cache);if(k.length>500)k.slice(0,k.length-500).forEach(function(x){delete cache[x]});localStorage.setItem("lv_gloss_cache",JSON.stringify(cache))}catch(e){}}
+  var WCH=/[\p{L}\p{M}\p{N}'\u2019\-]/u;
+  function wordAt(x,y){
+    var rg=null;
+    if(document.caretRangeFromPoint)rg=document.caretRangeFromPoint(x,y);
+    else if(document.caretPositionFromPoint){var p=document.caretPositionFromPoint(x,y);if(p){rg=document.createRange();rg.setStart(p.offsetNode,p.offset);rg.collapse(true)}}
+    if(!rg)return null;var t=rg.startContainer;
+    if(!t||t.nodeType!==3||!t.parentElement||!t.parentElement.closest(".textLayer"))return null;
+    var s=t.textContent,a=rg.startOffset;
+    if(!WCH.test(s.charAt(a))&&a>0&&WCH.test(s.charAt(a-1)))a--;
+    if(!WCH.test(s.charAt(a)))return null;
+    var b=a;while(a>0&&WCH.test(s.charAt(a-1)))a--;while(b<s.length&&WCH.test(s.charAt(b)))b++;
+    while(a<b&&/['\u2019\-]/.test(s.charAt(a)))a++;while(b>a&&/['\u2019\-]/.test(s.charAt(b-1)))b--;
+    if(b<=a)return null;var w=s.slice(a,b);if(!/\p{L}/u.test(w))return null;
+    var r=document.createRange();r.setStart(t,a);r.setEnd(t,b);var box=r.getBoundingClientRect();
+    if(!box.width||x<box.left-5||x>box.right+5||y<box.top-5||y>box.bottom+5)return null;
+    return{word:w,box:box,node:t,a:a}
+  }
+  function srcFor(pw,w){
+    try{var b=G.curBook;if(b&&b.ocrData&&b.ocrLang&&window.lvTransSrc)return lvTransSrc(w)}catch(e){}
+    var d=null;try{d=(window.lvDetectLang||detectLang)((pw.textContent||"").slice(0,3000))}catch(e){}
+    return d||"auto"}
+  async function tr(w,src,lang){
+    var meta=getLangMeta(lang),k=src+"|"+meta.mm+"|"+w.toLowerCase();
+    if(cache[k])return{t:cache[k],hit:true};
+    var out="",same=function(v){return v.toLowerCase()===w.toLowerCase()};
+    if(src!=="auto"){try{var r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(w)+"&langpair="+encodeURIComponent(src+"|"+meta.mm)+"&de=readubs.app@gmail.com");
+      if(r.ok){var d=await r.json(),ta=document.createElement("textarea");ta.innerHTML=(d.responseData||{}).translatedText||"";var v=ta.value.trim();
+        if(Number(d.responseStatus)===200&&v&&!same(v)&&!/^(MYMEMORY WARNING|PLEASE SELECT|INVALID |NO QUERY)/i.test(v))out=v}}catch(e){}}
+    if(!out){try{var g=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl="+encodeURIComponent(src==="he"?"iw":src)+"&tl="+encodeURIComponent(meta.mm)+"&dt=t&q="+encodeURIComponent(w));
+      if(g.ok){var gd=await g.json(),gv=((gd[0]||[]).map(function(x){return x[0]||""}).join("")).trim();if(gv&&!same(gv))out=gv}}catch(e){}}
+    if(out){out=out.replace(/[.\u3002!]+$/,"");if(out.length>30)out=out.slice(0,29)+"\u2026";cache[k]=out;keep()}
+    return{t:out,hit:false}
+  }
+  function fit(pw,el){var cx=parseFloat(el.style.left),w=el.offsetWidth,W=pw.offsetWidth;if(!w||!W)return;var m=w/2+3;el.style.left=Math.max(m,Math.min(W-m,cx))+"px"}
+  document.addEventListener("click",function(e){
+    var tl=e.target&&e.target.closest&&e.target.closest(".textLayer");if(!tl)return;
+    if(window.G&&G.penOn)return;
+    var sel=getSelection();if(sel&&!sel.isCollapsed&&String(sel).trim())return;
+    var pw=tl.closest(".pw");if(!pw)return;
+    var hit=wordAt(e.clientX,e.clientY);if(!hit)return;
+    e.stopPropagation();
+    var spans=Array.prototype.indexOf.call(tl.querySelectorAll("span"),hit.node.parentElement);
+    var key=spans+":"+hit.a,old=pw.querySelector('.lv-gloss[data-k="'+key+'"]');
+    if(old){old.classList.add("out");setTimeout(function(){old.remove()},170);return}
+    var lang=G.transLang||"English",src=srcFor(pw,hit.word),meta=getLangMeta(lang),k=src+"|"+meta.mm+"|"+hit.word.toLowerCase();
+    if(!cache[k]&&!(G.pro&&G.pro.active)&&typeof getTransUsedToday==="function"&&getTransUsedToday()>=TRANS_FREE_PER_DAY){
+      showProLimitPrompt("You've used your "+TRANS_FREE_PER_DAY+" free translations for today. Upgrade to Pro for unlimited translations.");return}
+    var pr=pw.getBoundingClientRect(),z=(pr.width/(pw.offsetWidth||pr.width))||1,fs=Math.max(8,Math.min(13,hit.box.height/z*0.5));
+    var el=document.createElement("div");el.className="lv-gloss lv-g-wait";el.dataset.k=key;el.textContent="\u2026";el.style.fontSize=fs.toFixed(1)+"px";
+    el.style.left=((hit.box.left+hit.box.width/2-pr.left)/z).toFixed(1)+"px";el.style.top=((hit.box.top-pr.top)/z+hit.box.height/z*0.2).toFixed(1)+"px";
+    el.dir=meta.rtl?"rtl":"ltr";pw.appendChild(el);
+    if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+    tr(hit.word,src,lang).then(function(res){
+      if(!el.isConnected)return;
+      if(!res.t){el.remove();if(typeof toast==="function")toast("No translation for this word right now");return}
+      if(!res.hit&&typeof incTransUsedToday==="function")incTransUsedToday();
+      el.textContent=res.t;el.classList.remove("lv-g-wait");fit(pw,el)});
+  },true);
+})();
+</script>
+<!-- GLOSS:END -->
 
 <!-- CROW:BEGIN -->
 <style id="crow-css">#crow{position:fixed;left:0;top:0;width:0;height:0;z-index:90;display:none;pointer-events:none}
