@@ -1648,7 +1648,7 @@ body.lvc-selecting .fab,body.lvc-selecting .fab-scan,body.lvc-selecting [class*=
     <div class="gd-sec" id="gd-sel">
       <div class="gd-t">Translate, listen, share</div>
       <ul>
-        <li>Words you save to Vocabulary show their meaning faintly right above them on the page.</li>
+        <li>Words you save to Vocabulary show their meaning faintly right above them on the page, and in Reading comfort too.</li><li>Tap a saved sentence to select it again. Tap Saved to remove it. Languages you saved it in turn green.</li>
         <li>Press and hold on a word, then drag to select a sentence. A bar appears with <b>Translate</b>, <b>Dub</b> and <b>Share</b>.</li>
         <li><b>Translate</b> shows the meaning in your language. Change the language with the chips in the panel, listen to the translation, and tap <b>Save</b> to keep it in your Vocabulary.</li>
         <li><b>Dub</b> reads the selection aloud. Change the voice in Reading settings and the speed on the player. The square button stops, and playing again continues from the same sentence.</li>
@@ -9237,7 +9237,7 @@ function hourLines(){var h=new Date().getHours();
   if(h>=12&&h<18)return["Good afternoon. A good time for a chapter.","Hello again. Shall we read a little?"];
   if(h>=18&&h<23)return["Good evening. Stories feel best at this hour.","Evening. Your book is right where you left it."];
   return["Reading late tonight? I will keep the lantern on.","A quiet night is perfect for reading."]}
-var TIPS=["Tap any word while you read and I will translate it right on the page.","Saved words wait for you in Vocabulary. Review them when you have a minute.","Select a sentence and tap Dub to hear how it sounds.","Ten pages a day adds up to about a dozen books a year.","Have a paper book? Scan a page with the camera button and read it here.","Each word you translate today makes tomorrow's page a little easier.","Stuck on a sentence? Translate the whole sentence, not just one word.","A little reading every day matters more than a lot once.","Drag me anywhere you like. Drop me on the books up top and I will sit there."];
+var TIPS=["Save a translation and it stays right above those words on the page.","Tap a sentence you saved to translate, dub or share it again.","Green languages in the translation panel are the ones you already saved.","Saved words wait for you in Vocabulary. Review them when you have a minute.","Select a sentence and tap Dub to hear how it sounds.","Ten pages a day adds up to about a dozen books a year.","Have a paper book? Scan a page with the camera button and read it here.","Each word you translate today makes tomorrow's page a little easier.","Stuck on a sentence? Translate the whole sentence, not just one word.","A little reading every day matters more than a lot once.","Drag me anywhere you like. Drop me on the books up top and I will sit there."];
 function ctxLines(){var out=[];try{var bs=(window.G&&G.books)||[];
   if(!bs.length)out.push("Your shelf is empty. Tap + to add your first book.");
   else{var b=bs.slice().sort(function(a,c){return(c.opened||0)-(a.opened||0)})[0];
@@ -9337,7 +9337,7 @@ wrap("closeReader",function(){if(st.ses&&window.G)st.ses.end=G.page||st.ses.star
 wrap("showTransResult",null,function(){var sel=(window.G&&G.sel)||"";if(sel&&sel===st.lastSel)return;st.lastSel=sel;
   if(st.ses)st.ses.words++;st.dayWords++;ls("lv_crow_wd",today);ls("lv_crow_w",String(st.dayWords));
   if(st.ses&&st.ses.words===1)peek(1,"Got it. Keep reading.");else if(st.dayWords%10===0)peek(5,st.dayWords+" words today. Great progress.",true)});
-wrap("addToVocabulary",null,function(){peek(1,"Saved to your Vocabulary.")});
+wrap("addToVocabulary",null,function(){peek(1,"Saved. Its translation now sits above the words.")});
 wrap("startDub",null,function(){if(st.ses&&!st.ses.dub){st.ses.dub=true;peek(4,"Listen closely to how it sounds.")}});
 wrap("triggerBookCompletion",null,function(r,book){if(st.ses)st.ses.finished=true;peek(5,"You finished "+(book&&book.name?book.name:"the book")+"! Well done.",true)});
 wrap("submitUpload",function(){st.nb=((window.G&&G.books)||[]).length},function(){var n0=st.nb,t=0;(function chk(){t++;var n=((window.G&&G.books)||[]).length;
