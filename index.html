@@ -8940,61 +8940,112 @@ R.card=function(main,W,H,o){
 </script>
 <!-- GLOSS:BEGIN -->
 <style id="lv-gloss-css">
-.lv-vg{position:absolute;z-index:5;pointer-events:auto;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px;line-height:1;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:600;letter-spacing:.02em;transform:translate(-50%,-100%);color:rgba(60,55,48,.62);color:color-mix(in srgb,var(--rtext,#2a2620) 62%,transparent);text-shadow:0 0 2px var(--rbg,#fff),0 0 2px var(--rbg,#fff),0 0 1px var(--rbg,#fff);animation:lvVgIn .22s ease-out both}
+.lv-vg{position:absolute;z-index:5;pointer-events:auto;cursor:pointer;white-space:nowrap;line-height:1;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:600;letter-spacing:.02em;transform:translate(-50%,-100%);color:rgba(60,55,48,.62);color:color-mix(in srgb,var(--rtext,#2a2620) 62%,transparent);text-shadow:0 0 2px var(--rbg,#fff),0 0 2px var(--rbg,#fff),0 0 1px var(--rbg,#fff);animation:lvVgIn .22s ease-out both}
 @keyframes lvVgIn{from{opacity:0;transform:translate(-50%,-60%)}to{opacity:1;transform:translate(-50%,-100%)}}
 @media (prefers-reduced-motion:reduce){.lv-vg{animation:none}}
 </style>
 <script id="lv-gloss-js">
-/* Words and sentences saved to Vocabulary show their saved translation faintly right above them on the page. */
+/* Words and sentences saved to Vocabulary show their whole saved translation faintly between the lines, right above them.
+   Tap a saved or translated passage (or its translation) to select it again. Tap Save again to remove it. */
 (function(){
-  function itemsForBook(){
+  function key(t){return String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")}
+  function savedIn(text,lang){var b=G.curBook,bid=b?b.id:null,k=key(text);return ((G.vocabulary||{})[lang]||[]).filter(function(v){return v.bookId===bid&&key(v.text)===k})}
+  function paintBtn(){var bt=document.getElementById("tp-add-vocab"),tt=document.getElementById("tp-save-t");if(!bt)return;
+    var s=!!(G._lastTransTextArg&&G.lastTranslation&&savedIn(G._lastTransTextArg,G.lastTransLang).length);bt.classList.toggle("saved",s);if(tt)tt.textContent=s?"Saved":"Save"}
+  function allForBook(){
     var b=G.curBook,out=[];if(!b||!G.vocabulary)return out;
     Object.keys(G.vocabulary).forEach(function(lang){(G.vocabulary[lang]||[]).forEach(function(v){if(v&&v.bookId===b.id&&v.text&&v.translatedText)out.push({v:v,lang:lang})})});
-    var best={};out.forEach(function(o){var k=String(o.v.text).toLowerCase().replace(/\s+/g," ").trim(),cur=best[k];
-      var score=function(x){return (x.lang===G.transLang?1e15:0)+(x.v.ts||0)};if(!cur||score(o)>score(cur))best[k]=o});
+    return out}
+  function itemsForBook(){
+    var best={};allForBook().forEach(function(o){var k=key(o.v.text),cur=best[k];
+      var sc=function(x){return (x.lang===G.transLang?1e15:0)+(x.v.ts||0)};if(!cur||sc(o)>sc(cur))best[k]=o});
     return Object.keys(best).map(function(k){return best[k]})}
   function pageOf(v){
     if(v.page)return v.page;
     var th=(G.curBook&&G.curBook.transHistory||[]).find(function(t){return t.text===v.text});return th?th.page:null}
+  function pageCtx(pw){
+    var tl=pw.querySelector(".textLayer");if(!tl)return null;
+    var spans=Array.prototype.filter.call(tl.querySelectorAll("span"),function(s){return !/-inline(\s|$)/.test(s.className||"")});if(!spans.length)return null;
+    var map=buildWordSpanMap(spans);return{spans:spans,map:map,words:map.map(function(w){return w.word})}}
+  function findIn(c,text){
+    var q=toWords(normLoose(text));if(!q.length)return null;
+    var m=findExactWordMatch(c.words,q);if(!m&&q.length>2&&typeof fuzzyWordSearch==="function")m=fuzzyWordSearch(c.words,q);return m}
   function rangeIn(span,start,end){
-    var tw=document.createTreeWalker(span,NodeFilter.SHOW_TEXT),t,pos=0,r=document.createRange(),sOk=false;
+    var tw=document.createTreeWalker(span,NodeFilter.SHOW_TEXT),t,pos=0,r=document.createRange(),ok=false;
     while((t=tw.nextNode())){var L=t.textContent.length;
-      if(!sOk&&start<=pos+L){r.setStart(t,Math.max(0,start-pos));sOk=true}
-      if(sOk&&end<=pos+L){r.setEnd(t,Math.max(0,end-pos));return r}
+      if(!ok&&start<=pos+L){r.setStart(t,Math.max(0,start-pos));ok=true}
+      if(ok&&end<=pos+L){r.setEnd(t,Math.max(0,end-pos));return r}
       pos+=L}
     return null}
-  function short(t){t=String(t).replace(/\s+/g," ").trim().replace(/[.\u3002!]+$/,"");return t.length>80?t.slice(0,79)+"\u2026":t}
-  function place(pw,spans,map,m,o){
-    var rects=[];
-    for(var i=m.start;i<m.end&&i<map.length;i++){var e=map[i],sp=spans[e.spanIdx];if(!sp)continue;var r=rangeIn(sp,e.rawStart,e.rawEnd);if(!r)continue;var bx=r.getBoundingClientRect();if(bx.width)rects.push(bx)}
-    if(!rects.length)return;
+  function wordRanges(c,m){var out=[];for(var i=m.start;i<m.end&&i<c.map.length;i++){var e=c.map[i],sp=c.spans[e.spanIdx];if(!sp)continue;var r=rangeIn(sp,e.rawStart,e.rawEnd);if(r)out.push(r)}return out}
+  /* the translation is shared out over the lines of the passage, in reading order */
+  function split(txt,widths){
+    if(widths.length<2)return[txt];
+    var sp=/\s/.test(txt),tok=sp?txt.split(" "):Array.from(txt),total=0,W=0,i;
+    tok.forEach(function(t){total+=t.length+(sp?1:0)});widths.forEach(function(w){W+=w});
+    var out=widths.map(function(){return[]}),li=0,acc=0,cum=widths[0]/W;
+    tok.forEach(function(t){var mid=(acc+t.length/2)/total;while(li<widths.length-1&&mid>cum){li++;cum+=widths[li]/W}out[li].push(t);acc+=t.length+(sp?1:0)});
+    return out.map(function(a){return a.join(sp?" ":"")})}
+  function place(pw,c,m,o){
+    var rects=wordRanges(c,m).map(function(r){return r.getBoundingClientRect()}).filter(function(x){return x.width});if(!rects.length)return;
     var lines=[];rects.forEach(function(x){var g=lines.find(function(l){return Math.abs(l.T-x.top)<x.height*.5});
       if(g){g.L=Math.min(g.L,x.left);g.R=Math.max(g.R,x.right);g.T=Math.min(g.T,x.top);g.H=Math.max(g.H,x.height)}else lines.push({L:x.left,R:x.right,T:x.top,H:x.height})});
-    var f=lines.reduce(function(a,b){return (b.R-b.L)>(a.R-a.L)?b:a}),L=f.L,R=f.R,T=f.T,H=f.H;
-    var pr=pw.getBoundingClientRect(),z=(pr.width/(pw.offsetWidth||pr.width))||1,fs=Math.max(8,Math.min(13,H/z*.5));
-    var el=document.createElement("div");el.className="lv-vg";el.dataset.vid=o.v.id;el.textContent=short(o.v.translatedText);el.style.fontSize=fs.toFixed(1)+"px";
-    var meta=null;try{meta=getLangMeta(o.lang)}catch(_){}el.dir=meta&&meta.rtl?"rtl":"ltr";
-    el.title=o.v.translatedText;el.style.maxWidth=Math.max((R-L)/z*1.25,64).toFixed(0)+"px";
-    el.style.left=(((L+R)/2-pr.left)/z).toFixed(1)+"px";el.style.top=((T-pr.top)/z+H/z*.2).toFixed(1)+"px";pw.appendChild(el);
-    var w=el.offsetWidth,W=pw.offsetWidth;if(w&&W){var mm=w/2+3,cx=parseFloat(el.style.left);el.style.left=Math.max(mm,Math.min(W-mm,cx))+"px"}}
+    lines.sort(function(a,b){return a.T-b.T});
+    var pr=pw.getBoundingClientRect(),z=(pr.width/(pw.offsetWidth||pr.width))||1,fs=Math.max(8,Math.min(13,lines[0].H/z*.5)),W=pw.offsetWidth;
+    var meta=null;try{meta=getLangMeta(o.lang)}catch(_){}
+    var txt=String(o.v.translatedText).replace(/\s+/g," ").trim(),parts=split(txt,lines.map(function(l){return l.R-l.L}));
+    parts.forEach(function(part,i){if(!part)return;var l=lines[i];
+      var el=document.createElement("div");el.className="lv-vg";el.dataset.vid=o.v.id;el.textContent=part;el.style.fontSize=fs.toFixed(1)+"px";el.dir=meta&&meta.rtl?"rtl":"ltr";
+      el.style.left=(((l.L+l.R)/2-pr.left)/z).toFixed(1)+"px";el.style.top=((l.T-pr.top)/z+l.H/z*.2).toFixed(1)+"px";pw.appendChild(el);
+      var w=el.offsetWidth,lw=(l.R-l.L)/z;if(w>lw*1.15&&w>40){el.style.fontSize=Math.max(7,fs*Math.max(lw*1.15,40)/w).toFixed(1)+"px";w=el.offsetWidth}
+      if(w&&W){var mm=w/2+2,cx=parseFloat(el.style.left);el.style.left=Math.max(mm,Math.min(W-mm,cx))+"px"}})}
   function glossPage(n){
     var pw=document.getElementById("pw"+n);if(!pw)return;
     pw.querySelectorAll(".lv-vg").forEach(function(e){e.remove()});
-    var tl=pw.querySelector(".textLayer");if(!tl||!G.curBook)return;
-    var items=itemsForBook().filter(function(o){return pageOf(o.v)===n});if(!items.length)return;
-    var spans=Array.prototype.filter.call(tl.querySelectorAll("span"),function(s){return !/-inline(\s|$)/.test(s.className||"")});if(!spans.length)return;
-    var map=buildWordSpanMap(spans),words=map.map(function(w){return w.word});
-    items.forEach(function(o){try{
-      var q=toWords(normLoose(o.v.text));if(!q.length)return;
-      var m=findExactWordMatch(words,q);if(!m&&q.length>2&&typeof fuzzyWordSearch==="function")m=fuzzyWordSearch(words,q);
-      if(m)place(pw,spans,map,m,o)}catch(_){}});
-    var els=Array.prototype.slice.call(pw.querySelectorAll(".lv-vg")),info=els.map(function(e){var it=items.find(function(o){return o.v.id===e.dataset.vid});return{e:e,r:e.getBoundingClientRect(),ts:it&&it.v.ts||0}});
-    for(var i=0;i<info.length;i++)for(var j=i+1;j<info.length;j++){var A=info[i],B=info[j];if(!A.e.isConnected||!B.e.isConnected)continue;
-      var ov=Math.min(A.r.right,B.r.right)-Math.max(A.r.left,B.r.left),vv=Math.min(A.r.bottom,B.r.bottom)-Math.max(A.r.top,B.r.top);
-      if(ov>Math.min(A.r.width,B.r.width)*.25&&vv>0)(A.ts<B.ts?A:B).e.remove()}}
-  document.addEventListener("click",function(e){var g=e.target&&e.target.closest&&e.target.closest(".lv-vg");if(!g)return;e.stopPropagation();if(typeof toast==="function")toast(g.title||g.textContent)},true);
+    if(!G.curBook)return;var items=itemsForBook().filter(function(o){return pageOf(o.v)===n});if(!items.length)return;
+    var c=pageCtx(pw);if(!c)return;
+    items.forEach(function(o){try{var m=findIn(c,o.v.text);if(m)place(pw,c,m,o)}catch(_){}});
+    /* two translations on top of each other: keep the newer one */
+    var groups={};pw.querySelectorAll(".lv-vg").forEach(function(e){(groups[e.dataset.vid]=groups[e.dataset.vid]||[]).push(e)});
+    var ids=Object.keys(groups),ts=function(id){var it=items.find(function(o){return o.v.id===id});return it&&it.v.ts||0};
+    for(var i=0;i<ids.length;i++)for(var j=i+1;j<ids.length;j++){var A=groups[ids[i]],B=groups[ids[j]];if(!A[0].isConnected||!B[0].isConnected)continue;
+      var hit=A.some(function(x){var a=x.getBoundingClientRect();return B.some(function(y){var b=y.getBoundingClientRect();
+        var ov=Math.min(a.right,b.right)-Math.max(a.left,b.left),vv=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);return ov>Math.min(a.width,b.width)*.25&&vv>0})});
+      if(hit)(ts(ids[i])<ts(ids[j])?A:B).forEach(function(e){e.remove()})}}
   window.lvVocabGloss=glossPage;
   function refreshAll(){document.querySelectorAll(".pw").forEach(function(pw){var mt=pw.id.match(/^pw(\d+)$/);if(mt&&pw.querySelector(".textLayer"))glossPage(+mt[1])})}
+  /* tap a passage you translated or saved before: it is selected again, with Translate, Dub and Share */
+  document.addEventListener("click",function(e){
+    var t=e.target;if(!t||!t.closest||(window.G&&G.penOn))return;
+    var g=t.closest(".lv-vg"),hl=g?null:t.closest(".textLayer .trans-hit, .textLayer .trans-hit-inline");if(!g&&!hl)return;
+    if(!g){var s0=getSelection();if(s0&&!s0.isCollapsed&&String(s0).trim())return}
+    var pw=(g||hl).closest(".pw"),mt=pw&&pw.id.match(/^pw(\d+)$/);if(!mt)return;var n=+mt[1],c=pageCtx(pw);if(!c)return;
+    var texts=[];
+    if(g){var it=allForBook().find(function(o){return o.v.id===g.dataset.vid});if(it)texts=[it.v.text]}
+    else{(G.curBook&&G.curBook.transHistory||[]).forEach(function(h){if(h.page===n)texts.push(h.text)});itemsForBook().forEach(function(o){if(pageOf(o.v)===n)texts.push(o.v.text)})}
+    var best=null;
+    texts.forEach(function(tx){var m=findIn(c,tx);if(!m)return;var rs=wordRanges(c,m);if(!rs.length)return;
+      var ok=!!g||rs.some(function(r){var b=r.getBoundingClientRect();return e.clientX>=b.left-3&&e.clientX<=b.right+3&&e.clientY>=b.top-3&&e.clientY<=b.bottom+3});
+      if(ok&&(!best||rs.length<best.length))best=rs});
+    if(!best)return;
+    e.stopPropagation();e.preventDefault();
+    var r=document.createRange(),a=best[0],z=best[best.length-1];r.setStart(a.startContainer,a.startOffset);r.setEnd(z.endContainer,z.endOffset);
+    for(var k=0;k<4&&/[^\p{L}\p{N}]$/u.test(r.toString())&&r.endContainer.nodeType===3&&r.endOffset>0;k++)r.setEnd(r.endContainer,r.endOffset-1);
+    for(k=0;k<4&&/^[^\p{L}\p{N}]/u.test(r.toString())&&r.startContainer.nodeType===3&&r.startOffset<r.startContainer.textContent.length;k++)r.setStart(r.startContainer,r.startOffset+1);
+    var s=getSelection();s.removeAllRanges();s.addRange(r)
+  },true);
+  /* Save again = remove */
+  function unsave(){
+    var o=G._lastTransTextArg,l=G.lastTransLang,b=G.curBook,bid=b?b.id:null,k=key(o);
+    if(G.vocabulary[l])G.vocabulary[l]=G.vocabulary[l].filter(function(v){return !(v.bookId===bid&&key(v.text)===k)});saveVocabState();
+    var still=Object.keys(G.vocabulary).some(function(L){return savedIn(o,L).length>0});
+    if(!still&&b&&b.transHistory&&typeof deleteTransHistoryItem==="function")b.transHistory.filter(function(h){return key(h.text)===k}).map(function(h){return h.id}).forEach(function(id){deleteTransHistoryItem(id)});
+    try{refreshAll()}catch(_){}paintBtn();
+    if(typeof toast==="function")toast("Removed from Vocabulary")}
+  if(typeof window.addCurrentTransToVocab==="function"){var oS=window.addCurrentTransToVocab;window.addCurrentTransToVocab=function(){
+    try{if(G._lastTransTextArg&&savedIn(G._lastTransTextArg,G.lastTransLang).length){unsave();return}}catch(_){}var r=oS.apply(this,arguments);paintBtn();return r}}
+  ["runTrans","showTransResult"].forEach(function(f){if(typeof window[f]==="function"){var o=window[f];window[f]=function(){var r=o.apply(this,arguments);try{paintBtn()}catch(_){}
+    if(r&&typeof r.then==="function")r.then(function(){try{paintBtn()}catch(_){}});return r}}});
   if(typeof applyTransHighlight==="function"){var oA=applyTransHighlight;applyTransHighlight=function(n){var r=oA.apply(this,arguments);try{glossPage(n)}catch(_){}return r}}
   if(typeof addToVocabulary==="function"){var oV=addToVocabulary;addToVocabulary=function(t,tr,lang){var r=oV.apply(this,arguments);
     try{var b=G.curBook,v=b&&(G.vocabulary[lang]||[]).find(function(x){return x.text===t&&x.bookId===b.id});if(v&&!v.page&&G.page&&!document.getElementById("sReader").classList.contains("off-r")){v.page=G.page;saveVocabState()}}catch(_){}
