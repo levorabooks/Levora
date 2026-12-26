@@ -8940,7 +8940,7 @@ R.card=function(main,W,H,o){
 </script>
 <!-- GLOSS:BEGIN -->
 <style id="lv-gloss-css">
-.lv-vg{position:absolute;z-index:5;pointer-events:none;white-space:nowrap;line-height:1;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:600;letter-spacing:.02em;transform:translate(-50%,-100%);color:rgba(60,55,48,.62);color:color-mix(in srgb,var(--rtext,#2a2620) 62%,transparent);text-shadow:0 0 2px var(--rbg,#fff),0 0 2px var(--rbg,#fff),0 0 1px var(--rbg,#fff);animation:lvVgIn .22s ease-out both}
+.lv-vg{position:absolute;z-index:5;pointer-events:auto;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1px;line-height:1;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:600;letter-spacing:.02em;transform:translate(-50%,-100%);color:rgba(60,55,48,.62);color:color-mix(in srgb,var(--rtext,#2a2620) 62%,transparent);text-shadow:0 0 2px var(--rbg,#fff),0 0 2px var(--rbg,#fff),0 0 1px var(--rbg,#fff);animation:lvVgIn .22s ease-out both}
 @keyframes lvVgIn{from{opacity:0;transform:translate(-50%,-60%)}to{opacity:1;transform:translate(-50%,-100%)}}
 @media (prefers-reduced-motion:reduce){.lv-vg{animation:none}}
 </style>
@@ -8950,7 +8950,9 @@ R.card=function(main,W,H,o){
   function itemsForBook(){
     var b=G.curBook,out=[];if(!b||!G.vocabulary)return out;
     Object.keys(G.vocabulary).forEach(function(lang){(G.vocabulary[lang]||[]).forEach(function(v){if(v&&v.bookId===b.id&&v.text&&v.translatedText)out.push({v:v,lang:lang})})});
-    return out}
+    var best={};out.forEach(function(o){var k=String(o.v.text).toLowerCase().replace(/\s+/g," ").trim(),cur=best[k];
+      var score=function(x){return (x.lang===G.transLang?1e15:0)+(x.v.ts||0)};if(!cur||score(o)>score(cur))best[k]=o});
+    return Object.keys(best).map(function(k){return best[k]})}
   function pageOf(v){
     if(v.page)return v.page;
     var th=(G.curBook&&G.curBook.transHistory||[]).find(function(t){return t.text===v.text});return th?th.page:null}
@@ -8961,7 +8963,7 @@ R.card=function(main,W,H,o){
       if(sOk&&end<=pos+L){r.setEnd(t,Math.max(0,end-pos));return r}
       pos+=L}
     return null}
-  function short(t){t=String(t).replace(/\s+/g," ").trim().replace(/[.\u3002!]+$/,"");return t.length>42?t.slice(0,41)+"\u2026":t}
+  function short(t){t=String(t).replace(/\s+/g," ").trim().replace(/[.\u3002!]+$/,"");return t.length>80?t.slice(0,79)+"\u2026":t}
   function place(pw,spans,map,m,o){
     var rects=[];
     for(var i=m.start;i<m.end&&i<map.length;i++){var e=map[i],sp=spans[e.spanIdx];if(!sp)continue;var r=rangeIn(sp,e.rawStart,e.rawEnd);if(!r)continue;var bx=r.getBoundingClientRect();if(bx.width)rects.push(bx)}
@@ -8972,6 +8974,7 @@ R.card=function(main,W,H,o){
     var pr=pw.getBoundingClientRect(),z=(pr.width/(pw.offsetWidth||pr.width))||1,fs=Math.max(8,Math.min(13,H/z*.5));
     var el=document.createElement("div");el.className="lv-vg";el.dataset.vid=o.v.id;el.textContent=short(o.v.translatedText);el.style.fontSize=fs.toFixed(1)+"px";
     var meta=null;try{meta=getLangMeta(o.lang)}catch(_){}el.dir=meta&&meta.rtl?"rtl":"ltr";
+    el.title=o.v.translatedText;el.style.maxWidth=Math.max((R-L)/z*1.25,64).toFixed(0)+"px";
     el.style.left=(((L+R)/2-pr.left)/z).toFixed(1)+"px";el.style.top=((T-pr.top)/z+H/z*.2).toFixed(1)+"px";pw.appendChild(el);
     var w=el.offsetWidth,W=pw.offsetWidth;if(w&&W){var mm=w/2+3,cx=parseFloat(el.style.left);el.style.left=Math.max(mm,Math.min(W-mm,cx))+"px"}}
   function glossPage(n){
@@ -8984,13 +8987,19 @@ R.card=function(main,W,H,o){
     items.forEach(function(o){try{
       var q=toWords(normLoose(o.v.text));if(!q.length)return;
       var m=findExactWordMatch(words,q);if(!m&&q.length>2&&typeof fuzzyWordSearch==="function")m=fuzzyWordSearch(words,q);
-      if(m)place(pw,spans,map,m,o)}catch(_){}})}
+      if(m)place(pw,spans,map,m,o)}catch(_){}});
+    var els=Array.prototype.slice.call(pw.querySelectorAll(".lv-vg")),info=els.map(function(e){var it=items.find(function(o){return o.v.id===e.dataset.vid});return{e:e,r:e.getBoundingClientRect(),ts:it&&it.v.ts||0}});
+    for(var i=0;i<info.length;i++)for(var j=i+1;j<info.length;j++){var A=info[i],B=info[j];if(!A.e.isConnected||!B.e.isConnected)continue;
+      var ov=Math.min(A.r.right,B.r.right)-Math.max(A.r.left,B.r.left),vv=Math.min(A.r.bottom,B.r.bottom)-Math.max(A.r.top,B.r.top);
+      if(ov>Math.min(A.r.width,B.r.width)*.25&&vv>0)(A.ts<B.ts?A:B).e.remove()}}
+  document.addEventListener("click",function(e){var g=e.target&&e.target.closest&&e.target.closest(".lv-vg");if(!g)return;e.stopPropagation();if(typeof toast==="function")toast(g.title||g.textContent)},true);
   window.lvVocabGloss=glossPage;
   function refreshAll(){document.querySelectorAll(".pw").forEach(function(pw){var mt=pw.id.match(/^pw(\d+)$/);if(mt&&pw.querySelector(".textLayer"))glossPage(+mt[1])})}
   if(typeof applyTransHighlight==="function"){var oA=applyTransHighlight;applyTransHighlight=function(n){var r=oA.apply(this,arguments);try{glossPage(n)}catch(_){}return r}}
   if(typeof addToVocabulary==="function"){var oV=addToVocabulary;addToVocabulary=function(t,tr,lang){var r=oV.apply(this,arguments);
     try{var b=G.curBook,v=b&&(G.vocabulary[lang]||[]).find(function(x){return x.text===t&&x.bookId===b.id});if(v&&!v.page&&G.page&&!document.getElementById("sReader").classList.contains("off-r")){v.page=G.page;saveVocabState()}}catch(_){}
     try{refreshAll()}catch(_){}return r}}
+  if(typeof changeLang==="function"){var oC=changeLang;changeLang=function(){var r=oC.apply(this,arguments);try{refreshAll()}catch(_){}return r}}
   if(typeof deleteVocabItem==="function"){var oD=deleteVocabItem;deleteVocabItem=function(){var r=oD.apply(this,arguments);try{refreshAll()}catch(_){}return r}}
 })();
 </script>
