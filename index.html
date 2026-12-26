@@ -8943,6 +8943,8 @@ R.card=function(main,W,H,o){
 .lv-vg{position:absolute;z-index:5;pointer-events:auto;cursor:pointer;white-space:nowrap;line-height:1;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:600;letter-spacing:.02em;transform:translate(-50%,-100%);color:rgba(60,55,48,.62);color:color-mix(in srgb,var(--rtext,#2a2620) 62%,transparent);text-shadow:0 0 2px var(--rbg,#fff),0 0 2px var(--rbg,#fff),0 0 1px var(--rbg,#fff);animation:lvVgIn .22s ease-out both}
 @keyframes lvVgIn{from{opacity:0;transform:translate(-50%,-60%)}to{opacity:1;transform:translate(-50%,-100%)}}
 @media (prefers-reduced-motion:reduce){.lv-vg{animation:none}}
+.lchip.lv-saved{color:#3aa570;background:rgba(58,165,112,.14);border-color:rgba(58,165,112,.45)}
+.lchip.lv-saved.on{border-color:#3aa570;box-shadow:0 0 0 .5px #3aa570 inset}
 </style>
 <script id="lv-gloss-js">
 /* Words and sentences saved to Vocabulary show their whole saved translation faintly between the lines, right above them.
@@ -8950,7 +8952,9 @@ R.card=function(main,W,H,o){
 (function(){
   function key(t){return String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")}
   function savedIn(text,lang){var b=G.curBook,bid=b?b.id:null,k=key(text);return ((G.vocabulary||{})[lang]||[]).filter(function(v){return v.bookId===bid&&key(v.text)===k})}
-  function paintBtn(){var bt=document.getElementById("tp-add-vocab"),tt=document.getElementById("tp-save-t");if(!bt)return;
+  /* the languages this passage is already saved in turn green, like the Save button */
+  function paintChips(){var t=G._lastTransTextArg||G.sel||"";document.querySelectorAll(".lchip").forEach(function(c){c.classList.toggle("lv-saved",!!(t&&c.dataset.lang&&savedIn(t,c.dataset.lang).length))})}
+  function paintBtn(){try{paintChips()}catch(_){}var bt=document.getElementById("tp-add-vocab"),tt=document.getElementById("tp-save-t");if(!bt)return;
     var on=G._lastTransTextArg&&G.lastTranslation?savedIn(G._lastTransTextArg,G.lastTransLang):[],s=on.length>0;bt.classList.toggle("saved",s);if(tt)tt.textContent=s?"Saved":"Save";
     if(s){var cur=shownFor(G._lastTransTextArg);if(cur&&cur.v!==on[0]){on[0].seen=Date.now();saveVocabState();try{refreshAll()}catch(_){}}}}
   function allForBook(){
