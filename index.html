@@ -8946,6 +8946,7 @@ R.card=function(main,W,H,o){
 @keyframes lvGlossIn{from{opacity:0;transform:translate(-50%,-60%)}to{opacity:1;transform:translate(-50%,-100%)}}
 @keyframes lvGlossOut{to{opacity:0;transform:translate(-50%,-75%)}}
 @media (prefers-reduced-motion:reduce){.lv-gloss{animation:none}}
+@media (hover:none){.textLayer span{cursor:pointer;-webkit-tap-highlight-color:transparent}}
 </style>
 <script id="lv-gloss-js">
 /* Tap a word on the page: its translation appears faded right above it. Tap it again to hide. */
@@ -8969,6 +8970,24 @@ R.card=function(main,W,H,o){
     if(!box.width||x<box.left-5||x>box.right+5||y<box.top-5||y>box.bottom+5)return null;
     return{word:w,box:box,node:t,a:a}
   }
+  /* Safari can place the caret wrongly on stretched PDF text, so look through the tapped span's own words too */
+  var WRUN=/[\p{L}\p{M}\p{N}'\u2019-]+/gu;
+  function wordIn(el,x,y){
+    if(!el||!el.closest||!el.closest(".textLayer"))return null;
+    var sp=el.closest(".textLayer > span")||el,best=null,bd=1e9,tw=document.createTreeWalker(sp,NodeFilter.SHOW_TEXT),t;
+    while((t=tw.nextNode())){
+      var s=t.textContent,m;WRUN.lastIndex=0;
+      while((m=WRUN.exec(s))){
+        var a=m.index,b=a+m[0].length;
+        while(a<b&&/['\u2019-]/.test(s.charAt(a)))a++;while(b>a&&/['\u2019-]/.test(s.charAt(b-1)))b--;
+        if(b<=a||!/\p{L}/u.test(s.slice(a,b)))continue;
+        var r=document.createRange();r.setStart(t,a);r.setEnd(t,b);var bx=r.getBoundingClientRect();if(!bx.width)continue;
+        var dx=x<bx.left?bx.left-x:(x>bx.right?x-bx.right:0),dy=y<bx.top?bx.top-y:(y>bx.bottom?y-bx.bottom:0),d=dx+dy*2;
+        if(d<bd){bd=d;best={word:s.slice(a,b),box:bx,node:t,a:a}}
+      }
+    }
+    return best&&bd<=10?best:null
+  }
   function srcFor(pw,w){
     try{var b=G.curBook;if(b&&b.ocrData&&b.ocrLang&&window.lvTransSrc)return lvTransSrc(w)}catch(e){}
     var d=null;try{d=(window.lvDetectLang||detectLang)((pw.textContent||"").slice(0,3000))}catch(e){}
@@ -8991,7 +9010,7 @@ R.card=function(main,W,H,o){
     if(window.G&&G.penOn)return;
     var sel=getSelection();if(sel&&!sel.isCollapsed&&String(sel).trim())return;
     var pw=tl.closest(".pw");if(!pw)return;
-    var hit=wordAt(e.clientX,e.clientY);if(!hit)return;
+    var hit=null;try{hit=wordAt(e.clientX,e.clientY)}catch(_){}if(!hit)hit=wordIn(e.target,e.clientX,e.clientY);if(!hit)return;
     e.stopPropagation();
     var spans=Array.prototype.indexOf.call(tl.querySelectorAll("span"),hit.node.parentElement);
     var key=spans+":"+hit.a,old=pw.querySelector('.lv-gloss[data-k="'+key+'"]');
